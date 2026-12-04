@@ -12,17 +12,17 @@ The marketing website + careers + admin panel for **Elifsi Technologies Private 
 - **Tagline:** "Building Software. Creating Possibilities." Hero headline: "Engineering software that scales with you."
 - **Owner/user:** the founder (writes in short, informal English; prefers plain explanations, one decision at a time, and seeing changes verified in the browser).
 
-## 2. Current status (2026-12-04)
+## 2. Current status (2026-12-04, Phase 0 done)
 
 | Stage | State |
 |---|---|
 | UI prototype (`UI/`) | **Complete.** Static HTML/CSS/JS, the visual source of truth. |
 | Planning docs (`docs/`) | **Complete.** PRD, technical design, data model, page map, deployment. |
-| Production app (`web/`, Next.js + Firebase) | **Not started.** Next step is Phase 0 (below). |
-| Git | Initialised, 1 commit (`initializati`), clean tree. |
+| Production app (`web/`, Next.js + Firebase) | **Phase 0 done** (not committed yet): Next.js 16.5.0 app, design system + fonts ported, folder structure, placeholder home. No Firebase yet. **Next: Phase 1.** |
+| Git | 2 commits on `master`; Phase 0 work in `web/` is uncommitted. |
 
 ### Next steps (from `docs/PRD.md` §9; ≈12–16 working days total)
-0. Setup: Next.js 16 app in `web/`, port `UI/styles.css` + fonts, Firebase dev project, env files. **No keys needed for this phase.**
+0. ~~Setup: Next.js 16 app in `web/`, port `UI/styles.css` + fonts, env files.~~ Done. (Firebase dev project moves to Phase 2.)
 1. Rebuild the 26 public pages as routes/components (see `docs/PAGE-MAP.md`).
 2. Firebase Auth (email/password + Google) with server session cookies.
 3. Careers: jobs from Firestore, apply form with CV upload to Storage, limits, emails.
@@ -50,7 +50,8 @@ docs/
   design-direction.md   Original design principles (light-first, crimson accent, claims stay true)
 UI/                     Static prototype (reference; not deployed)
 brand identites/        Brand files (logo source: "Elifsi logo.png"; copy changes into UI/assets/elifsi-logo.png)
-.claude/launch.json     Preview servers: "elifsi-ui" serves UI/ on :5173 (python http.server)
+.claude/launch.json     Preview servers: "elifsi-ui" serves UI/ on :5173 (python http.server); "elifsi-web" runs the Next.js dev server on :3000
+web/                    The Next.js app (see §4a)
 ```
 
 **Reference implementation:** `/home/rahul/codes/iechm` is a production Next.js 16 site with the same workflow (auth, gated careers apply, `/admin` CMS for jobs/articles/case studies, Resend email, rate limits, Vitest + Playwright). It uses **Supabase**; Elifsi uses **Firebase**. Reuse its structure, helpers (`escape-html`, `resend`, `seo`, `structured-data`, `redirect`, limits) and tests, and swap the data layer. **Next.js 16 has breaking changes** (e.g. `middleware.ts` → `proxy.ts`); read `node_modules/next/dist/docs/` before writing framework code.
@@ -58,6 +59,18 @@ brand identites/        Brand files (logo source: "Elifsi logo.png"; copy change
 ## 4. Chosen stack (decided)
 
 Next.js 16 (App Router, TS, React 19) on **Vercel** (region `bom1`) · **Firebase** Auth + Firestore + Storage (Blaze) · firebase-admin on the server · **Resend** email · **Cloudflare Turnstile** · **Cloudflare DNS** (Vercel records set to *DNS only*) · Vercel Web Analytics · existing `UI/styles.css` as global CSS (no Tailwind) · fonts via `next/font/local` from `UI/assets/fonts`. Details in `docs/TECHNICAL-DESIGN.md`.
+
+## 4a. The Next.js app (`web/`): how Phase 0 set it up
+
+- **Versions:** `next` **16.5.0** (pinned), React 19.3. IECHM is on 16.3.4, but 16.0–16.4.4 has critical security advisories, so don't downgrade to match it. Read `web/node_modules/next/dist/docs/` before writing framework code (`web/AGENTS.md`, written by `next dev`, says the same).
+- **Styles:** `web/src/styles/globals.css` = `UI/styles.css` minus the `@font-face` block. The only other change is the 4 font tokens in `:root` (`--font`, `--serif`, `--mono`, `--font-mono`), which now point at next/font variables. When the prototype CSS changes, copy it over the same way. `admin.css` is copied but not wired up yet (Phase 4).
+- **Fonts:** `web/src/app/fonts.ts`, `next/font/local`, one call per family *and subset* (Latin + Latin Extended, each with its `unicode-range`), with files in `web/src/fonts/`. Only Plus Jakarta Sans Latin is preloaded, as in the prototype. next/font options must be literal values (no shared constants) or the build fails.
+- **Root layout:** inline motion-flag script in `<head>` (same code as the prototype), `suppressHydrationWarning` on `<html>` because that script changes its class. Until Phase 1 ports the motion code, `html.motion` hides reveal targets for 3 s and then the fallback removes it. That's expected.
+- **Assets:** `web/public/assets/` (logo, hero fallback photo). No favicon yet (`/icon` comes in Phase 6).
+- **Config:** `next.config.ts` has basic security headers (`X-Frame-Options: DENY`), `www` → apex and `/evrry` → `/products/evrry` redirects, and Unsplash allowed for `next/image`. CSP comes in Phase 6.
+- **Env:** `web/.env.local.example` lists every variable from DEPLOYMENT §4 (`.gitignore` ignores `.env*` except this file).
+- **Tests:** Vitest (`npm test`, config copied from IECHM). Playwright and rules tests come in Phase 7.
+- **Checks:** `cd web && npm run lint && npm test && npm run build`.
 
 ## 5. The UI prototype: how it's built
 
