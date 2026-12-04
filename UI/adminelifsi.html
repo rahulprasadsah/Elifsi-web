@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Elifsi Admin Console — Internal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./admin.css" />
+  </head>
+  <body style="background: var(--base-soft)">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <!-- STANDALONE INTERNAL ADMIN BAR (Separate from public site pages) -->
+    <header class="site-header" style="background: var(--base); border-bottom: 1px solid var(--border-strong)">
+      <div class="frame header-inner">
+        <div style="display: flex; align-items: center; gap: 16px">
+          <a href="./adminelifsi.html" class="brand-link" aria-label="Elifsi Admin Home">
+            <img src="./assets/elifsi-logo.png" alt="Elifsi Technologies" width="160" height="52" />
+          </a>
+          <span class="pill pill-accent">Internal Admin Console</span>
+        </div>
+
+        <div class="header-actions" style="gap: 14px">
+          <a href="./index.html" class="text-link-line" style="min-height: 36px; font-size: 11px">← View Public Site</a>
+          <button type="button" class="btn btn-outline" id="admin-header-signout" hidden>Sign out</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" style="min-height: calc(100vh - 140px); padding-block: 40px 80px">
+      <div class="frame" id="admin-root">
+        <p class="mono-label">Checking admin authorization…</p>
+      </div>
+    </main>
+
+    <footer style="border-top: 1px solid var(--border-strong); background: var(--base); padding-block: 18px; font-family: var(--font-mono); font-size: 11px; color: var(--neutral)">
+      <div class="frame" style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px">
+        <span>ELIFSI TECHNOLOGIES · INTERNAL CMS &amp; OPERATIONS</span>
+        <span>STANDALONE PROTOTYPE ADMIN WORKSPACE</span>
+      </div>
+    </footer>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>

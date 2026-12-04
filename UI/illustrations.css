@@ -1,0 +1,83 @@
+/* Elifsi code-drawn page-header illustrations (built by illustrations.js).
+   Brand system: ink, grey grounds, crimson accents, mono labels.
+   Motion: transform + opacity only, gated on html.motion. */
+
+/* ---- Page header layout: text left, illustration right ---------------- */
+.page-header.has-illo .frame { display: grid; gap: 32px; align-items: center; }
+@media (min-width: 960px) {
+  .page-header.has-illo .frame { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 48px; }
+  .page-header.has-illo .page-title { font-size: clamp(2rem, 3.6vw, 3.1rem); }
+}
+.illo {
+  margin: 0; border-radius: 20px; overflow: hidden; background: #fafafc;
+  border: 1px solid var(--border); box-shadow: 0 30px 60px -36px rgba(0, 0, 0, 0.22);
+}
+.illo svg { display: block; width: 100%; height: auto; }
+
+/* ---- Drawing styles ---------------------------------------------------- */
+.illo text { font-family: var(--font); fill: var(--ink); }
+.illo .il-mono { font-family: var(--mono); fill: var(--muted); letter-spacing: 0.1em; }
+.illo .il-hot { fill: var(--accent-hover); }
+.illo .il-title { font-weight: 650; letter-spacing: -0.01em; }
+.illo .il-term { font-family: var(--mono); fill: #d1d5db; }
+.illo .il-term.is-hot { fill: #ff6b80; }
+.il-gridline { stroke: rgba(0, 0, 0, 0.045); stroke-width: 1; }
+.il-box { fill: #ffffff; stroke: var(--border-strong); stroke-width: 1; }
+.il-box.is-soft { fill: var(--soft); }
+.il-box.is-hot { stroke: var(--accent); stroke-width: 1.5; }
+.il-box.is-ink { fill: #1d1d1f; stroke: #1d1d1f; }
+.il-rule { stroke: var(--border); stroke-width: 1; }
+.il-fill { fill: rgba(0, 0, 0, 0.1); }
+.il-fill-ink { fill: var(--ink); }
+.il-fill-ink2 { fill: rgba(29, 29, 31, 0.78); }
+.il-fill-hot { fill: var(--accent); }
+.il-err { fill: rgba(245, 31, 61, 0.12); stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 3; }
+.il-link { stroke: rgba(0, 0, 0, 0.28); stroke-width: 1.2; stroke-dasharray: 3 4; }
+.il-line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.il-line.is-hot { stroke: var(--accent); }
+.il-cover { fill: #ffffff; }
+.il-stroke { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.il-stroke.is-hot { stroke: var(--accent); }
+.il-tick { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.il-main { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
+.il-branch { fill: none; stroke: rgba(0, 0, 0, 0.35); stroke-width: 1.6; }
+.il-arc { fill: none; stroke: rgba(0, 0, 0, 0.1); stroke-width: 10; stroke-linecap: round; }
+.il-arc.is-hot { stroke: var(--accent); }
+.il-needle-line { stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
+.il-pkt { opacity: 0; }
+
+/* Final (settled) state for transforms that animate */
+.il-cover { transform-box: fill-box; transform-origin: 100% 50%; transform: scaleX(0); }
+.il-grow { transform-box: fill-box; transform-origin: 50% 100%; }
+.il-link.is-h { transform-box: fill-box; transform-origin: 0 50%; }
+.il-link.is-v { transform-box: fill-box; transform-origin: 50% 0; }
+.il-needle { transform: rotate(var(--rot, 0deg)); }
+
+/* ---- Motion: pre-boot ----------------------------------------------------- */
+html.motion .illo:not(.is-on) .il-a { opacity: 0; transform: translate3d(0, 10px, 0); }
+html.motion .illo:not(.is-on) .il-cover { transform: scaleX(1); }
+html.motion .illo:not(.is-on) .il-grow { transform: scaleY(0); }
+html.motion .illo:not(.is-on) .il-link.is-h { transform: scaleX(0); }
+html.motion .illo:not(.is-on) .il-link.is-v { transform: scaleY(0); }
+html.motion .illo:not(.is-on) .il-needle { transform: rotate(-90deg); }
+
+/* ---- Motion: boot ----------------------------------------------------- */
+html.motion .illo.is-on :is(.il-a, .il-link, .il-grow) {
+  transition: opacity 600ms var(--ease-out), transform 700ms var(--ease-out);
+  transition-delay: var(--d, 0ms);
+}
+html.motion .illo.is-on .il-cover { transition: transform 1100ms var(--ease-in-out) var(--d, 0ms); }
+html.motion .illo.is-on .il-needle { transition: transform 1200ms var(--ease-out) var(--d, 0ms); }
+
+/* ---- Motion: ambient loops (paused when off screen) -------------------- */
+html.motion .illo.is-on .il-pkt { animation: il-packet 3000ms var(--ease-in-out) var(--pd, 0ms) infinite; }
+html.motion .illo.is-on .il-blink { animation: il-blink 1600ms ease-in-out infinite; }
+html.motion .illo.is-paused :is(.il-pkt, .il-blink) { animation-play-state: paused; }
+@keyframes il-packet {
+  0%   { opacity: 0; transform: translate3d(0, 0, 0); }
+  6%   { opacity: 1; }
+  32%  { opacity: 1; }
+  38%  { opacity: 0; transform: translate3d(var(--tx), var(--ty), 0); }
+  100% { opacity: 0; transform: translate3d(var(--tx), var(--ty), 0); }
+}
+@keyframes il-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
