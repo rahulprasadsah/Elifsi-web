@@ -7,7 +7,16 @@
 // beyond the three we use, no plugins, no framing, no foreign form targets),
 // plus React's escaping and the absence of raw HTML from users.
 
-export function contentSecurityPolicy({ dev, authDomain }: { dev: boolean; authDomain: string }): string {
+export function contentSecurityPolicy({
+  dev,
+  authDomain,
+  emulators = false,
+}: {
+  dev: boolean;
+  authDomain: string;
+  /** Test builds that talk to the local Firebase emulators (plain http on 127.0.0.1). */
+  emulators?: boolean;
+}): string {
   const firebaseAuthOrigin = `https://${authDomain}`;
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
@@ -29,6 +38,7 @@ export function contentSecurityPolicy({ dev, authDomain }: { dev: boolean; authD
       "https://firebasestorage.googleapis.com",
       "https://challenges.cloudflare.com",
       ...(dev ? ["ws:", "wss:"] : []), // dev server hot reload
+      ...(emulators ? ["http://127.0.0.1:9099", "http://127.0.0.1:9199"] : []),
     ],
     "frame-src": ["'self'", "https://challenges.cloudflare.com", firebaseAuthOrigin],
     "worker-src": ["'self'", "blob:"],
@@ -39,6 +49,6 @@ export function contentSecurityPolicy({ dev, authDomain }: { dev: boolean; authD
     "manifest-src": ["'self'"],
   };
   const parts = Object.entries(directives).map(([k, v]) => `${k} ${[...new Set(v)].join(" ")}`);
-  if (!dev) parts.push("upgrade-insecure-requests");
+  if (!dev && !emulators) parts.push("upgrade-insecure-requests");
   return parts.join("; ");
 }

@@ -18,7 +18,19 @@ export function normalisePrivateKey(raw: string): string {
   return key.replace(/\\n/g, "\n");
 }
 
+/**
+ * Tests only: talking to the local emulators under a demo- project. Needs no
+ * credentials, and Firebase refuses to reach real services for demo- projects.
+ */
+function emulatorMode(): boolean {
+  return Boolean(
+    (process.env.FIRESTORE_EMULATOR_HOST || process.env.FIREBASE_AUTH_EMULATOR_HOST) &&
+      process.env.FIREBASE_ADMIN_PROJECT_ID?.startsWith("demo-"),
+  );
+}
+
 export function isAdminConfigured(): boolean {
+  if (emulatorMode()) return true;
   return Boolean(
     process.env.FIREBASE_ADMIN_PROJECT_ID &&
       process.env.FIREBASE_ADMIN_CLIENT_EMAIL &&
@@ -28,6 +40,9 @@ export function isAdminConfigured(): boolean {
 
 function adminApp(): App {
   if (getApps().length) return getApp();
+  if (emulatorMode()) {
+    return initializeApp({ projectId: process.env.FIREBASE_ADMIN_PROJECT_ID, storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET });
+  }
   if (!isAdminConfigured()) throw new Error("Firebase Admin credentials are missing (FIREBASE_ADMIN_*).");
   return initializeApp({
     credential: cert({

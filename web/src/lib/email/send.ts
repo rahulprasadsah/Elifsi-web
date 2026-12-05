@@ -21,6 +21,11 @@ export type EmailMessage = { to: string; subject: string; html: string; text: st
 
 /** Send one email. Resend reports API failures in `error` rather than throwing; surface both the same way. */
 export async function sendEmail(message: EmailMessage): Promise<void> {
+  // End-to-end test builds: log instead of sending, so tests never email anyone.
+  if (process.env.EMAIL_DISABLED === "1") {
+    console.info("[email] disabled; would send %s to %s", JSON.stringify(message.subject), message.to);
+    return;
+  }
   if (!process.env.RESEND_API_KEY) throw new Error("RESEND_API_KEY is not set.");
   const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({ from: fromAddress(), ...message });
   if (error) throw new Error(error.message);

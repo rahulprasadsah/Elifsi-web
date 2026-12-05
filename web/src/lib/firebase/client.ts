@@ -1,8 +1,8 @@
 "use client";
 
 import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
-import { getAuth, inMemoryPersistence, setPersistence, type Auth } from "firebase/auth";
-import { getStorage, type FirebaseStorage } from "firebase/storage";
+import { connectAuthEmulator, getAuth, inMemoryPersistence, setPersistence, type Auth } from "firebase/auth";
+import { connectStorageEmulator, getStorage, type FirebaseStorage } from "firebase/storage";
 
 // Firebase browser SDK (docs/TECHNICAL-DESIGN.md §4). The web config is public
 // by design; security comes from Auth, the session cookie and the rules.
@@ -18,6 +18,9 @@ const config = {
   messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
+
+/** Test builds only (npm run test:e2e): talk to the local Firebase emulators, never elifsi-np. */
+const USE_EMULATORS = process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === "1";
 
 export function isFirebaseConfigured(): boolean {
   return Boolean(config.apiKey && config.authDomain && config.projectId && config.appId);
@@ -40,6 +43,7 @@ let authPromise: Promise<Auth> | null = null;
 export function firebaseAuth(): Promise<Auth> {
   authPromise ??= (async () => {
     const auth = getAuth(firebaseApp());
+    if (USE_EMULATORS) connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
     await setPersistence(auth, inMemoryPersistence);
     return auth;
   })();
@@ -47,6 +51,12 @@ export function firebaseAuth(): Promise<Auth> {
 }
 
 /** Cloud Storage for the browser (CV uploads only; see app/api/careers/upload-token). */
+let storage: FirebaseStorage | null = null;
+
 export function firebaseStorage(): FirebaseStorage {
-  return getStorage(firebaseApp());
+  if (!storage) {
+    storage = getStorage(firebaseApp());
+    if (USE_EMULATORS) connectStorageEmulator(storage, "127.0.0.1", 9199);
+  }
+  return storage;
 }

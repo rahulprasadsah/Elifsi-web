@@ -5,7 +5,14 @@ const dev = process.env.NODE_ENV !== "production";
 
 // Security headers sent with every response (TECHNICAL-DESIGN §7).
 const securityHeaders = [
-  { key: "Content-Security-Policy", value: contentSecurityPolicy({ dev, authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "elifsi-np.firebaseapp.com" }) },
+  {
+    key: "Content-Security-Policy",
+    value: contentSecurityPolicy({
+      dev,
+      authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "elifsi-np.firebaseapp.com",
+      emulators: process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === "1",
+    }),
+  },
   // HTTPS only for two years (production; no preload commitment).
   ...(dev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }]),
   // Stop browsers from guessing a file's type.
@@ -25,6 +32,8 @@ const securityHeaders = [
 const firebaseProject = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "elifsi-np";
 
 const nextConfig: NextConfig = {
+  // The end-to-end tests build into their own folder so they never touch the dev or production build.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   images: {
     remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }],
   },

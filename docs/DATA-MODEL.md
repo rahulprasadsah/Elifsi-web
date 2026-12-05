@@ -120,14 +120,16 @@ TTL policy: `rateLimits.expiresAt`.
 | `cvs/{uid}/{uploadId}/{fileName}` | Applicant CVs | The owner only (PDF/DOC/DOCX, ≤ 5 MB) | The owner + admins (admins normally via signed URL) |
 | `articles/{slug}/{fileName}` | Article images (P1) | Admins (image/*, ≤ 2 MB) | Public |
 
-## 4. Firestore security rules (draft)
+## 4. Firestore security rules
+
+The deployed source of truth is `web/firestore.rules`; it is tested in `web/tests/rules/` (`npm run test:rules`). Keep this copy in step.
 
 ```
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    function isAdmin()  { return signedIn() && request.auth.token.admin == true; }
+    function isAdmin()  { return signedIn() && request.auth.token.get('admin', false) == true; }
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
 
     match /users/{uid} {
@@ -169,17 +171,20 @@ service cloud.firestore {
 
 In practice the public site and the admin panel read through the **Admin SDK on the server**. The rules exist so that nothing leaks even if the client SDK is pointed at Firestore directly.
 
-## 5. Storage security rules (draft)
+## 5. Storage security rules
+
+The deployed source of truth is `web/storage.rules`, tested in `web/tests/rules/storage.test.ts`. Keep this copy in step.
 
 ```
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    function isAdmin() { return request.auth != null && request.auth.token.admin == true; }
+    function isAdmin() { return request.auth != null && request.auth.token.get('admin', false) == true; }
 
     match /cvs/{uid}/{uploadId}/{fileName} {
       allow read: if (request.auth != null && request.auth.uid == uid) || isAdmin();
       allow create: if request.auth != null && request.auth.uid == uid
+        && resource == null                          // new files only: a CV can't be replaced
         && request.resource.size <= 5 * 1024 * 1024
         && request.resource.contentType.matches(
              'application/pdf|application/msword|application/vnd.openxmlformats-officedocument.wordprocessingml.document');

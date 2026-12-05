@@ -18,7 +18,7 @@ The marketing website + careers + admin panel for **Elifsi Technologies Private 
 |---|---|
 | UI prototype (`UI/`) | **Complete.** Static HTML/CSS/JS, the visual source of truth. |
 | Planning docs (`docs/`) | **Complete.** PRD, technical design, data model, page map, deployment. |
-| Production app (`web/`, Next.js + Firebase) | **Phase 0** (commit `a6943ad`) and **Phase 1** (commit `049ec77`) done: header, footer, motion runtime and all 26 public pages match the prototype exactly (text, section heights, titles) at 1440px and 375px. **Phase 2 (Firebase Auth)** committed (`ef80693`, see §4a "Auth"). **Phase 3 (careers)** committed (`fd7f8c4`); still waiting for the Storage bucket, the rules deploy and an end-to-end application test. **Phase 4 (admin)** committed (`fd7f8c4`, `dc7abf6`). **Phase 5 (contact + Evrry forms)** committed (`dc7abf6`), no live submission yet (founder skipped it: it sends a real email). **Phase 6 (SEO, legal, 404, CSP)** built and checked on a production build, **not committed**. **Next: Phase 7 (tests).** |
+| Production app (`web/`, Next.js + Firebase) | **Phase 0** (commit `a6943ad`) and **Phase 1** (commit `049ec77`) done: header, footer, motion runtime and all 26 public pages match the prototype exactly (text, section heights, titles) at 1440px and 375px. **Phase 2 (Firebase Auth)** committed (`ef80693`, see §4a "Auth"). **Phase 3 (careers)** committed (`fd7f8c4`); still waiting for the Storage bucket, the rules deploy and an end-to-end application test. **Phase 4 (admin)** committed (`fd7f8c4`, `dc7abf6`). **Phase 5 (contact + Evrry forms)** committed (`dc7abf6`), no live submission yet (founder skipped it: it sends a real email). **Phase 6 (SEO, legal, 404, CSP)** committed (`3d80a5b`). **Phase 7 (tests)** built, all green, **not committed**. **Next: Phase 8 (launch)**, which needs the founder's accounts. |
 | Git | On `master`; Phases 0–5 committed, not pushed. `apiand.txt` in the root is the user's: don't commit it. |
 
 ### Next steps (from `docs/PRD.md` §9; ≈12–16 working days total)
@@ -29,8 +29,8 @@ The marketing website + careers + admin panel for **Elifsi Technologies Private 
 4. ~~Admin panel: dashboard, jobs, applications pipeline, enquiries, articles.~~ Done (see §4a "Admin"). P1 left: CSV export, admins list.
 5. ~~Contact + Evrry forms~~ Built (see §4a "Contact"). Not yet sent for real (it emails contact@elifsi.com.np).
 6. ~~SEO (metadata, sitemap, robots, JSON-LD) + Privacy, Terms, 404.~~ Built (see §4a "SEO"). Privacy/Terms text is a **draft for the founder to review**.
-7. **Next →** Tests (Vitest, Firebase rules tests on emulator, Playwright). Java 25 is installed, so the emulator can run locally.
-8. Launch on Vercel; Cloudflare DNS; Resend domain verification.
+7. ~~Tests (Vitest, Firebase rules tests on emulator, Playwright).~~ Built (see §4a "Tests").
+8. **Next →** Launch on Vercel; Cloudflare DNS (Resend is already verified). **Before launch: `npm run deploy-rules`** (the rules changed in Phase 7 and were never deployed; Storage needs the bucket first).
 
 ### Waiting on the user
 - ~~Firebase web config~~ received: project **`elifsi-np`**, saved in `web/.env.local` (gitignored). **Decision: one project for dev and production** (docs/DEPLOYMENT.md §1); automated tests use the emulator, test data gets deleted before launch. Firebase Analytics (`measurementId`) is deliberately not used: it sets cookies; we use cookie-free Vercel Analytics.
@@ -69,7 +69,7 @@ Next.js 16 (App Router, TS, React 19) on **Vercel** (region `bom1`) · **Firebas
 - **Assets:** `web/public/assets/` (logo, hero fallback photo). Favicon `app/icon.svg` (the logo's three crimson bars), `app/apple-icon.tsx`, share image `app/opengraph-image.tsx` (Phase 6).
 - **Config:** `next.config.ts` has the security headers (CSP from `lib/csp.ts`, HSTS in production, `X-Frame-Options: DENY`; relaxed to same-origin framing on `/__/auth/*`), `www` → apex and `/evrry` → `/products/evrry` redirects, the `/__/auth/*` rewrite, and Unsplash allowed for `next/image`.
 - **Env:** `web/.env.local.example` lists every variable from DEPLOYMENT §4 (`.gitignore` ignores `.env*` except this file).
-- **Tests:** Vitest (`npm test`, config copied from IECHM). Playwright and rules tests come in Phase 7.
+- **Tests:** see "Tests (Phase 7)" below. `npm run test:all` = lint → unit → rules → build → e2e (≈6 min).
 - **Checks:** `cd web && npm run lint && npm test && npm run build`.
 
 ### Auth (Phase 2)
@@ -117,6 +117,14 @@ Next.js 16 (App Router, TS, React 19) on **Vercel** (region `bom1`) · **Firebas
 - **Admin titles don't leak:** admin pages use `generateMetadata = () => adminMetadata("…")` (`lib/admin/metadata.ts`): non-admins get "Page not found — Elifsi Technologies", so `/admin` is indistinguishable from any 404. Never add a fixed title or title template under `app/admin`.
 - **CSP** (`lib/csp.ts`, unit-tested): scripts `'self' 'unsafe-inline'` + Turnstile + `apis.google.com` (nonces would make every page dynamic); connect to the Firebase Auth/Storage APIs; frames Turnstile + the Firebase auth domain; images self + Unsplash; `object-src 'none'`, `frame-ancestors 'none'`, `form-action 'self'`. Dev adds `'unsafe-eval'`, `ws:`. **When adding a third-party script, API or frame, add it here** or it will be blocked. Checked on a production build: homepage (all photos), contact (Turnstile), sign-in (Firebase + Google popup helper) show no violations.
 - **Vercel Web Analytics** (`@vercel/analytics`) renders only when `process.env.VERCEL` is set.
+
+### Tests (Phase 7)
+- **Unit** (`npm test`, Vitest, `tests/unit/`, ~120 tests): schemas, helpers, email templates, CMS merges, CSP, and the API routes with Firebase/Turnstile/email mocked.
+- **Security rules** (`npm run test:rules`, `tests/rules/`, 18 tests): `firestore.rules` and `storage.rules` in the emulator (project `demo-elifsi-rules`) as anonymous, owner, other user, admin and a fake `admin: "true"` claim. They found a real gap: **a CV could be overwritten by its owner** (Storage treated it as a create); fixed with `resource == null`. Rules use `request.auth.token.get('admin', false)`.
+- **End-to-end** (`npm run test:e2e`, Playwright 1.65 + cached Chromium 1255, `tests/e2e/`, 52 tests ≈3 min): `firebase emulators:exec` (auth, firestore, storage; project **`demo-elifsi-e2e`**) → `tests/e2e/seed.mjs` (applicant, admin, one open + one draft job) → `next build` into **`.next-e2e`** + `next start -p 3100` → tests. Desktop 1440 runs everything; phone 375 runs the public pages. Covers: every public page (200, one h1, no console errors, no sideways scroll), nav, robots/sitemap/canonical/JSON-LD/headers, `/admin` plain 404, sign-in gate + redirect, **apply with a CV upload** + duplicate refused, contact (Evrry partner), admin review + status + enquiry, admin job create/publish/delete.
+- **Isolation from `elifsi-np`** (`tests/e2e/env.ts`): demo- project IDs (Firebase refuses real services for them), emulator hosts, blank service-account vars (the real key is never loaded), `EMAIL_DISABLED=1`, Turnstile test keys. App switches used only there: `NEXT_PUBLIC_FIREBASE_EMULATORS=1` (client connects to emulators; CSP allows 127.0.0.1), `NEXT_DIST_DIR`, `EMAIL_DISABLED`, and `lib/firebase/admin.ts` "emulator mode" (emulator host set **and** project starts with `demo-`).
+- Emulator ports 8080 / 9099 / 9199 must be free (stop other emulators first). Java 25 is installed.
+- **This machine has ~3.4 GB RAM.** A `next build` can be killed (exit 137) if a preview server, the emulators or another build is still running. Stop them (preview_stop) and run builds one at a time.
 
 ### How the prototype's motion and markup were ported (Phase 1)
 - **Split on the server, not in the browser.** `components/motion/text.tsx` renders what `app.js` used to build at runtime: `<SplitHeading>` (headline words, adds `is-split`), `<Idx>` (section index digits), `<Arw>`/`<WithArrow>` (hover-nudged arrows). Use them for every `.display-section`, `.page-title`, `.matrix-title`, hero `h1`, `.idx` and trailing `→`/`›` on `.link-btn`, `.pill-btn`, `.matrix-cta` etc. Plain text arrows won't animate.

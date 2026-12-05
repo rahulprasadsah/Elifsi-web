@@ -146,7 +146,7 @@ Page-by-page mapping is in [PAGE-MAP.md](PAGE-MAP.md).
 | Security rules | Each collection and Storage path: anonymous, owner, other user, admin; read and write | Firebase Emulator + `@firebase/rules-unit-testing` |
 | End-to-end | Navigation, all public pages, sign-in redirect, apply happy path, contact form, admin CRUD; desktop and mobile | Playwright against the emulators (no real Firebase or email) |
 
-`npm run test:all` runs lint, then unit and integration tests, then rule tests, then the production build, then end-to-end tests. It must pass before every deploy.
+`npm run test:all` runs lint, then unit and integration tests, then rule tests, then the production build, then end-to-end tests. It must pass before every deploy. The end-to-end run uses its own build folder (`.next-e2e`), demo- project IDs and `EMAIL_DISABLED=1`, so it can never reach `elifsi-np` or send email; details in AGENTS.md §4a "Tests".
 
 ## 9. IECHM → Elifsi mapping
 

@@ -69,6 +69,12 @@ describe("Content-Security-Policy", () => {
       expect(prod).toContain(d);
     }
   });
+  it("allows the local emulators only in emulator test builds", () => {
+    const e2e = contentSecurityPolicy({ dev: false, authDomain: "demo.firebaseapp.com", emulators: true });
+    expect(e2e).toContain("http://127.0.0.1:9099");
+    expect(e2e).not.toContain("upgrade-insecure-requests");
+    expect(prod).not.toContain("127.0.0.1");
+  });
   it("only loosens for the dev server", () => {
     expect(prod).not.toContain("unsafe-eval");
     expect(prod).not.toContain("ws:");

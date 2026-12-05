@@ -4,11 +4,13 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    function isAdmin() { return request.auth != null && request.auth.token.admin == true; }
+    function isAdmin() { return request.auth != null && request.auth.token.get('admin', false) == true; }
 
     match /cvs/{uid}/{uploadId}/{fileName} {
       allow read: if (request.auth != null && request.auth.uid == uid) || isAdmin();
+      // resource == null: a new file only. An existing CV can't be replaced.
       allow create: if request.auth != null && request.auth.uid == uid
+        && resource == null
         && request.resource.size <= 5 * 1024 * 1024
         && request.resource.contentType.matches(
              'application/pdf|application/msword|application/vnd.openxmlformats-officedocument.wordprocessingml.document');
