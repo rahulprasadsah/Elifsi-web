@@ -1,0 +1,36 @@
+import type { Metadata } from "next";
+import { ApplyForm } from "@/components/forms/ApplyForm";
+import { SplitHeading } from "@/components/motion/text";
+import { Annotation, Breadcrumbs } from "@/components/sections/PageBlocks";
+import { getJobBySlug } from "@/lib/cms/jobs";
+
+export const metadata: Metadata = {
+  title: { absolute: "Apply for a Role — Elifsi Technologies" },
+  description: "Apply for an engineering, AI or design role at Elifsi Technologies.",
+  robots: { index: false },
+};
+
+// PHASE 1: no sign-in gate yet (Phase 2 adds requireUser(); docs/TECHNICAL-DESIGN.md §5.1).
+export default async function ApplyPage(props: PageProps<"/careers/apply">) {
+  const { job: jobParam } = await props.searchParams;
+  const job = typeof jobParam === "string" ? await getJobBySlug(jobParam) : undefined;
+
+  return (
+    <section className="section">
+      <div className="frame" id="careers-apply-root">
+        <div style={{ maxWidth: 620, marginInline: "auto" }}>
+          <Breadcrumbs items={[{ href: "/careers", label: "Careers" }, { label: "Apply" }]} />
+          <Annotation idx="02">Candidate Application</Annotation>
+          <SplitHeading as="h1" className="page-title" style={{ marginTop: 16, fontSize: "clamp(2.2rem, 4.2vw, 3.2rem)" }}>
+            Tell us what you want to build.
+          </SplitHeading>
+          <p style={{ marginTop: 14, color: "var(--neutral)" }}>
+            Signed in as <strong style={{ color: "var(--contrast)" }}>your account</strong>. Submissions route directly
+            into Elifsi&apos;s engineering hiring inbox.
+          </p>
+          <ApplyForm roleTitle={job?.title} department={job?.department} />
+        </div>
+      </div>
+    </section>
+  );
+}

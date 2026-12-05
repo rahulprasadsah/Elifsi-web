@@ -12,18 +12,18 @@ The marketing website + careers + admin panel for **Elifsi Technologies Private 
 - **Tagline:** "Building Software. Creating Possibilities." Hero headline: "Engineering software that scales with you."
 - **Owner/user:** the founder (writes in short, informal English; prefers plain explanations, one decision at a time, and seeing changes verified in the browser).
 
-## 2. Current status (2026-12-04, Phase 0 done)
+## 2. Current status (2026-12-05, Phase 1 built)
 
 | Stage | State |
 |---|---|
 | UI prototype (`UI/`) | **Complete.** Static HTML/CSS/JS, the visual source of truth. |
 | Planning docs (`docs/`) | **Complete.** PRD, technical design, data model, page map, deployment. |
-| Production app (`web/`, Next.js + Firebase) | **Phase 0 done** (not committed yet): Next.js 16.5.0 app, design system + fonts ported, folder structure, placeholder home. No Firebase yet. **Next: Phase 1.** |
-| Git | 2 commits on `master`; Phase 0 work in `web/` is uncommitted. |
+| Production app (`web/`, Next.js + Firebase) | **Phase 0 done** (commit `a6943ad`). **Phase 1 built** (uncommitted): header, footer, motion runtime and all 26 public pages match the prototype exactly (text, section heights, titles) at 1440px and 375px. Sign-in, Apply and Contact are UI only (see below). No Firebase yet. **Next: Phase 2 (Firebase Auth).** |
+| Git | On `master`; Phase 0 committed, Phase 1 work uncommitted. `apiand.txt` in the root is the user's: don't commit it. |
 
 ### Next steps (from `docs/PRD.md` §9; ≈12–16 working days total)
 0. ~~Setup: Next.js 16 app in `web/`, port `UI/styles.css` + fonts, env files.~~ Done. (Firebase dev project moves to Phase 2.)
-1. Rebuild the 26 public pages as routes/components (see `docs/PAGE-MAP.md`).
+1. ~~Rebuild the 26 public pages as routes/components.~~ Done (job detail pages `/careers/[slug]` come with Phase 3).
 2. Firebase Auth (email/password + Google) with server session cookies.
 3. Careers: jobs from Firestore, apply form with CV upload to Storage, limits, emails.
 4. Admin panel: dashboard, jobs, applications pipeline, enquiries, articles.
@@ -35,6 +35,7 @@ The marketing website + careers + admin panel for **Elifsi Technologies Private 
 ### Waiting on the user
 - Firebase **dev** project web config (safe to paste in chat).
 - Service-account key: the user puts it into `web/.env.local` / Vercel themselves. **Never ask for it in chat, never commit it.**
+- Confirm the careers email (`careers@elifsi.com` on /contact).
 - Confirm PRD §8 assumptions. The defaults if silent: Firestore region `asia-south1` (Mumbai, permanent); first admin `contact@elifsi.com.np`; sign-in required to apply; retention 12 months (applications) / 24 months (enquiries); Blaze plan treated as enabled.
 
 ## 3. Where things are
@@ -50,7 +51,7 @@ docs/
   design-direction.md   Original design principles (light-first, crimson accent, claims stay true)
 UI/                     Static prototype (reference; not deployed)
 brand identites/        Brand files (logo source: "Elifsi logo.png"; copy changes into UI/assets/elifsi-logo.png)
-.claude/launch.json     Preview servers: "elifsi-ui" serves UI/ on :5173 (python http.server); "elifsi-web" runs the Next.js dev server on :3000
+.claude/launch.json     Preview servers: "elifsi-ui" serves UI/ on :5173 (python http.server); "elifsi-web" runs the Next.js dev server on :3000; "elifsi-web-prod" serves the last production build on :3001
 web/                    The Next.js app (see §4a)
 ```
 
@@ -71,6 +72,27 @@ Next.js 16 (App Router, TS, React 19) on **Vercel** (region `bom1`) · **Firebas
 - **Env:** `web/.env.local.example` lists every variable from DEPLOYMENT §4 (`.gitignore` ignores `.env*` except this file).
 - **Tests:** Vitest (`npm test`, config copied from IECHM). Playwright and rules tests come in Phase 7.
 - **Checks:** `cd web && npm run lint && npm test && npm run build`.
+
+### How the prototype's motion and markup were ported (Phase 1)
+- **Split on the server, not in the browser.** `components/motion/text.tsx` renders what `app.js` used to build at runtime: `<SplitHeading>` (headline words, adds `is-split`), `<Idx>` (section index digits), `<Arw>`/`<WithArrow>` (hover-nudged arrows). Use them for every `.display-section`, `.page-title`, `.matrix-title`, hero `h1`, `.idx` and trailing `→`/`›` on `.link-btn`, `.pill-btn`, `.matrix-cta` etc. Plain text arrows won't animate.
+- Because of that, 3 small CSS changes in `globals.css` (marked "Next.js port"): `.split-wi` and `.idx-ch` are only hidden under `html.motion` (otherwise reduced-motion users would see nothing), and both hero diagram layouts are rendered with CSS choosing `.hs-wide`/`.hs-narrow` at 640px.
+- **`components/motion/MotionRoot.tsx`** (in the `(site)` layout) starts once and watches `<main>` with a MutationObserver, so pages reached by in-app navigation (whose DOM can arrive after the URL changes) and late client-rendered content get revealed too. Its `MOTION_SPLIT/SINGLE/GROUP` lists must match the pre-hide selectors in `globals.css`. It only adds/removes classes; it never changes the DOM structure.
+- **Interactive pieces are client components:** `layout/Header.tsx` (dropdowns, drawer, scrolled state; the account menu comes in Phase 2), `sections/HeroVisual.tsx` (diagram boot/pause + scroll scale), `sections/IndexStrip.tsx` (count-ups), `sections/StepRail.tsx` (scroll progress line). The diagram SVG itself is the server component `sections/HeroSchematic.tsx`.
+- **Photos:** `components/ui/Photo.tsx` hot-links Unsplash with the same 800/1600/2400 `srcset` as the prototype (plain `<img>`, not `next/image`). The logo uses `next/image`.
+- **Content:** `lib/data/navigation.ts` (header + footer links), `lib/data/home.ts`, `lib/data/articles.ts` (the 4 code articles, summaries only so far), `lib/data/services.ts` and `lib/data/audiences.ts` (extracted from the prototype HTML with a script, so the text matches word for word; edit them directly from now on).
+- **Inner-page blocks:** `components/sections/PageBlocks.tsx` has `PageHeader` (with a photo it renders the prototype's two-column `.has-illo.has-photo` layout, whose CSS was copied from `illustrations.css` into `globals.css`), `SpecSection`, `StatementSection`, `RuledList`, `FaqSection`, `EnquiryCta`, `Breadcrumbs`, `Annotation`. Reuse them for process, company, Evrry, etc.
+- **Articles:** `lib/data/articles.ts` follows the Firestore `articles` model (`keyTakeaways`, `bodyMd`, `readMinutes`…) plus optional display fields (`lead`, `photo`, `takeawayLabel`, `inlineCta`, `closingCta`, `metaTitle`). Bodies are Markdown in a small dialect (`lib/markdown.ts`, unit-tested; `> text` is the crimson callout) rendered by `components/sections/ArticleBody.tsx` without raw HTML. When the admin article editor is built (Phase 4), add those optional fields to the Firestore model or fall back to the defaults the page already uses.
+- **Forms and placeholders (to replace in later phases):**
+  - `components/forms/ContactForm.tsx`: `?stage=` pre-selects the type (values in `lib/data/contact.ts`, guarded by `tests/unit/stages.test.ts`). Until `/api/contact` exists (Phase 5), submitting opens the visitor's email app with the enquiry filled in.
+  - `components/forms/SignInForm.tsx`: tabs, validation and the `?redirect=` notice (`lib/redirect.ts`, hardened against `//` and `/\` tricks, unit-tested). Submitting says accounts aren't connected yet (Phase 2). The prototype's demo-account box was dropped, and the password hint now shows only on Create Account (the prototype's inline `display:block` overrode `hidden`).
+  - `/careers/apply` + `components/forms/ApplyForm.tsx`: `?job=<slug>` fills role and area. No sign-in gate yet and "Signed in as your account" is placeholder text (Phase 2). Phase 3 adds the PRD fields (phone, CV, Turnstile). Submitting says applications aren't connected yet.
+  - `lib/cms/jobs.ts` `getOpenJobs()` returns the 3 seed roles from `lib/data/jobs-seed.ts` as if open. **Phase 3 must replace it with the Firestore query**; the seeds get imported as drafts.
+  - `EnquiryCta` takes an optional `cta.href` (Careers points it at `/careers/apply`).
+- The Contact page lists `careers@elifsi.com` (copied from the prototype; a different domain from `contact@elifsi.com.np`). Waiting on the user to confirm the right address.
+- `lib/data/process.ts` holds the 8 steps for both `/process` and the homepage rail. `components/sections/EvrryChat.tsx` is the state-driven port of `initEvrryChat`.
+- Page titles use the template `%s — Elifsi Technologies`, as in the prototype; pages whose prototype title differs (Evrry, Insights, articles) set it exactly with `title: { absolute }`. Pages have no meta descriptions in the prototype, so the intro paragraph is used until Phase 6.
+- **Testing motion:** in dev, React StrictMode runs effects twice (expected), and editing a file mid-test triggers Fast Refresh, which can leave reveals half-done. Reload before measuring. A hidden pane throttles everything, and the prototype misbehaves there too, so show the pane and scroll slowly (≈700 ms per step) before judging. In a throttled pane the dev build can take over 3 s to start, so the fallback turns motion off. Test motion on a production build: `npm run build`, then the `elifsi-web-prod` preview (port 3001).
+- **Comparing with the prototype:** with `html.motion` removed, compare `main` text (hash of `innerText`) and each `main > section`'s `offsetHeight` against the matching `UI/*.html` page. The site sends `X-Frame-Options: DENY`, so measure by navigating, not in iframes.
 
 ## 5. The UI prototype: how it's built
 

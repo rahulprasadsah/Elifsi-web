@@ -559,7 +559,10 @@ html.motion main .rv-in {
   display: inline-block; overflow: hidden; vertical-align: top;
   padding-bottom: 0.12em; margin-bottom: -0.12em; /* keep descenders unclipped */
 }
-.split-wi { display: inline-block; transform: translate3d(0, 108%, 0); }
+/* Next.js port: words are split on the server, so only hide them while motion is on.
+   :where() keeps the specificity below .rv-in .split-wi. */
+.split-wi { display: inline-block; }
+:where(html.motion) .split-wi { transform: translate3d(0, 108%, 0); }
 .rv-in .split-wi, .rv-done .split-wi { transform: none; }
 .rv-in .split-wi {
   transition: transform 900ms var(--ease-out);
@@ -567,7 +570,7 @@ html.motion main .rv-in {
 }
 
 /* Section markers: mono index digits type in */
-.idx-ch { opacity: 0; }
+:where(html.motion) .idx-ch { opacity: 0; } /* Next.js port: scoped to motion, as above */
 .rv-in .idx-ch, .rv-done .idx-ch { opacity: 1; }
 .rv-in .idx-ch { transition: opacity 1ms linear calc(var(--rv-delay, 0ms) + 120ms + var(--ci, 0) * 110ms); }
 
@@ -576,6 +579,12 @@ html.motion main .rv-in {
    ========================================================================== */
 .hero-visual.has-schematic { background: #fafafc; border: 1px solid var(--border); }
 .hero-schematic { display: block; width: 100%; height: auto; }
+/* Next.js port: both layouts are server-rendered; CSS picks one (was matchMedia in app.js). */
+.hero-schematic.hs-narrow { display: none; }
+@media (max-width: 640px) {
+  .hero-schematic.hs-wide { display: none; }
+  .hero-schematic.hs-narrow { display: block; }
+}
 .hero-schematic text { font-family: var(--font); fill: var(--ink); }
 .hero-schematic .hs-mono { font-family: var(--mono); fill: var(--muted); letter-spacing: 0.12em; }
 .hero-schematic .hs-num { fill: var(--accent-hover); font-weight: 500; }
@@ -824,6 +833,15 @@ html.motion #contact .cta-group:is(.rv-in, .rv-done) .pill-lg::after { animation
 @media (max-width: 767px) { .bento-card { min-height: 270px; } }
 /* Copy always sits above the fade (tiles 03–06 have no .bento-content wrapper) */
 .bento-card > :not(.bento-bg) { position: relative; z-index: 2; }
+
+/* Next.js port: page-header two-column layout, copied from UI/illustrations.css
+   (the drawn illustrations themselves are not ported). PageHeader renders
+   .has-illo.has-photo with a .ph-text column when the page has a photo. */
+.page-header.has-illo .frame { display: grid; gap: 32px; align-items: center; }
+@media (min-width: 960px) {
+  .page-header.has-illo .frame { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 48px; }
+  .page-header.has-illo .page-title { font-size: clamp(2rem, 3.6vw, 3.1rem); }
+}
 
 /* Header photo in the right-hand column (pages wired to illustrations.js) */
 .page-header.has-photo .page-photo { margin: 0; aspect-ratio: 16 / 10; box-shadow: 0 30px 60px -36px rgba(0, 0, 0, 0.22); }

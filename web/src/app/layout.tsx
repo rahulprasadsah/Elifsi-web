@@ -5,7 +5,7 @@ import "@/styles/globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
-  title: { default: siteConfig.title, template: `%s · ${siteConfig.name}` },
+  title: { default: siteConfig.title, template: `%s — ${siteConfig.name}` },
   description: siteConfig.description,
 };
 
@@ -16,7 +16,7 @@ const MOTION_FLAG = `if(!matchMedia("(prefers-reduced-motion: reduce)").matches)
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // The motion script changes <html>'s class before React hydrates.
-    <html lang="en" className={fontVariables} suppressHydrationWarning>
+    <html lang="en" className={fontVariables} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: MOTION_FLAG }} />
         <link rel="preconnect" href="https://images.unsplash.com" />
