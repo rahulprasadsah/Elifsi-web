@@ -1,0 +1,29 @@
+// Deployed to elifsi-np. Source of truth: this file (docs/DATA-MODEL.md §5 explains it).
+// The site itself reads and writes through the Admin SDK on the server; these rules make
+// sure nothing leaks if the client SDK is pointed at the database directly.
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() { return request.auth != null && request.auth.token.admin == true; }
+
+    match /cvs/{uid}/{uploadId}/{fileName} {
+      allow read: if (request.auth != null && request.auth.uid == uid) || isAdmin();
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches(
+             'application/pdf|application/msword|application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      allow update, delete: if false;
+    }
+
+    match /articles/{slug}/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.size <= 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

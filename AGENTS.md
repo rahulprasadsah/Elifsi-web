@@ -18,15 +18,15 @@ The marketing website + careers + admin panel for **Elifsi Technologies Private 
 |---|---|
 | UI prototype (`UI/`) | **Complete.** Static HTML/CSS/JS, the visual source of truth. |
 | Planning docs (`docs/`) | **Complete.** PRD, technical design, data model, page map, deployment. |
-| Production app (`web/`, Next.js + Firebase) | **Phase 0** (commit `a6943ad`) and **Phase 1** (commit `049ec77`) done: header, footer, motion runtime and all 26 public pages match the prototype exactly (text, section heights, titles) at 1440px and 375px. **Phase 2 (Firebase Auth) built, not committed yet** (see §4a "Auth"). Apply and Contact still don't submit. **Next: Phase 3 (careers).** |
+| Production app (`web/`, Next.js + Firebase) | **Phase 0** (commit `a6943ad`) and **Phase 1** (commit `049ec77`) done: header, footer, motion runtime and all 26 public pages match the prototype exactly (text, section heights, titles) at 1440px and 375px. **Phase 2 (Firebase Auth)** committed (`ef80693`, see §4a "Auth"). **Phase 3 (careers) in progress, not committed** (see §4a "Careers"): code and unit tests done; waiting for the Storage bucket, the rules deploy and an end-to-end test. **Phase 4 (admin) partly built, not committed:** Dashboard, Jobs and Applications done and browser-tested; Enquiries and Articles still to do. Contact still doesn't submit. |
 | Git | On `master`; Phases 0 and 1 committed, not pushed. `apiand.txt` in the root is the user's: don't commit it. |
 
 ### Next steps (from `docs/PRD.md` §9; ≈12–16 working days total)
 0. ~~Setup: Next.js 16 app in `web/`, port `UI/styles.css` + fonts, env files.~~ Done.
-1. ~~Rebuild the 26 public pages as routes/components.~~ Done (job detail pages `/careers/[slug]` come with Phase 3).
+1. ~~Rebuild the 26 public pages as routes/components.~~ Done (`/careers/[slug]` added in Phase 3).
 2. ~~Firebase Auth (email/password + Google) with server session cookies.~~ Built (see §4a "Auth"). Tested end to end on localhost on 2026-12-05 with throwaway accounts, since deleted: unverified account held back (browser and server), sign-in → redirect → apply page, `users/{uid}` row, `set-admin` → session ended → Admin badge, sign-out. **Not yet tested:** the real verification email link, and Google sign-in (needs the founder's Google account in the popup).
-3. **Next →** Careers: jobs from Firestore, apply form with CV upload to Storage, limits, emails.
-4. Admin panel: dashboard, jobs, applications pipeline, enquiries, articles.
+3. **In progress →** Careers: jobs from Firestore, apply form with CV upload to Storage, limits, emails.
+4. **In progress →** Admin panel: ~~dashboard, jobs, applications pipeline~~ done (see §4a "Admin"); **next:** enquiries, articles editor.
 5. Contact + Evrry forms: Firestore + Resend email + Turnstile.
 6. SEO (metadata, sitemap, robots, JSON-LD) + Privacy, Terms, 404.
 7. Tests (Vitest, Firebase rules tests on emulator, Playwright).
@@ -81,6 +81,23 @@ Next.js 16 (App Router, TS, React 19) on **Vercel** (region `bom1`) · **Firebas
 - **`/__/auth/*`** is rewritten to `<project>.firebaseapp.com` (`next.config.ts`), with `X-Frame-Options: SAMEORIGIN` on those paths only (Firebase frames `/__/auth/iframe`). Locally `authDomain` stays `elifsi-np.firebaseapp.com`; set it to `elifsi.com.np` in Vercel production.
 - **Known, not fixed:** below ~400px the header logo is squeezed by `.nav-actions` (already in Phase 1, signed in or out). On phones the account badge shows only the avatar letter (`globals.css`, "Next.js port (Phase 2)").
 
+### Careers (Phase 3)
+- **Jobs:** `lib/cms/jobs.ts` reads Firestore `jobs` (status `open`, not past `closesAt`) through `unstable_cache` (tag `jobs`, 5 min). `/careers` and `/careers/[slug]` are static with `revalidate = 300`; Phase 4 admin saves must call `revalidateTag("jobs")` / `revalidatePath`. Order: oldest `openedAt` first, then the number in `code`.
+- **Seeds:** `npm run seed-jobs` (`scripts/seed-jobs.mjs`, imports `lib/data/jobs-seed.ts` via Node's TS support; skips existing docs unless `--force`). The 3 roles were imported as **open** on 2026-12-05 (founder's call, not draft as the docs first said). Their `descriptionMd` are **drafts awaiting the founder's review**.
+- **Job page:** `/careers/[slug]` with facts aside, Markdown body (`ArticleBody`) and JobPosting JSON-LD (`lib/job-posting.ts`).
+- **Apply flow:** `ApplyForm.tsx` validates with the shared zod schema (`lib/careers/application.ts`), gets a one-time custom token from `POST /api/careers/upload-token`, signs in with it **only for the upload** to `cvs/{uid}/{uuid}/{safeName}`, signs out, then POSTs `/api/careers/apply`. The route checks session → schema → Turnstile → job still open → CV path is the user's + exists (type/size from Storage metadata) → limits + write in one transaction (3/24 h, 1 per job; queries `applications where uid ==`, no composite index needed) → emails via `after()` (best effort, logged).
+- **Email:** `lib/email/` (`send.ts` Resend, `layout.ts` shared card + escaped rows, `application.ts` templates). Resend domain `elifsi.com.np` is verified.
+- **Turnstile:** `components/forms/Turnstile.tsx`; `.env.local` has Cloudflare's always-pass **test keys**. Real keys go in Vercel (DEPLOYMENT §4).
+- **Rules:** `web/firestore.rules`, `web/storage.rules` (= DATA-MODEL §4/§5), `firebase.json` (emulator ports for Phase 7). Deploy with `npm run deploy-rules [firestore|storage]` (Admin SDK, no CLI login).
+
+### Admin (Phase 4)
+- **Look:** built on the admin classes already in `globals.css` (`.admin-layout`, `.admin-nav-btn`, `.admin-kpi-*`, `.admin-table*`, `.pill*`) plus a few extras marked "Next.js port (Phase 4)". **`styles/admin.css` is not used**: it is a separate design system (other fonts, overlapping class names) that would need its own root layout. The prototype's `admin.css` look was not carried over; the admin uses the site's look.
+- **Guard:** `app/admin/layout.tsx` calls `requireAdmin()` (404 for everyone else, signed out included), and so does **every page and Server Action** (layouts don't re-run on navigation). noindex. The layout drops `html.motion` (the site's MotionRoot doesn't run there).
+- **Data:** `lib/admin/data.ts` (server-only reads), `lib/admin/job-schema.ts` + `application-status.ts` (pure, unit-tested). Applications list loads the newest 500 and filters in memory (no composite indexes, no text search in Firestore).
+- **Mutations:** `app/admin/actions.ts` Server Actions. Job saves call `updateTag("jobs")` + `revalidatePath` so public pages update at once. Job slug is fixed after creation (it's the doc ID and applications refer to it); `apply` is reserved. Status changes append `statusHistory {status, at, by: admin email}` and reset `retainUntil` (+12 months; `null` once hired).
+- **Forms submit via `onSubmit` + `startTransition(action)`**, not `<form action>`: React 19 resets uncontrolled fields after a form action, which would wipe the editor on a validation error.
+- **CV download:** `GET /api/admin/applications/[id]/cv` checks the file exists, then 302s to a 10-minute signed V4 URL.
+
 ### How the prototype's motion and markup were ported (Phase 1)
 - **Split on the server, not in the browser.** `components/motion/text.tsx` renders what `app.js` used to build at runtime: `<SplitHeading>` (headline words, adds `is-split`), `<Idx>` (section index digits), `<Arw>`/`<WithArrow>` (hover-nudged arrows). Use them for every `.display-section`, `.page-title`, `.matrix-title`, hero `h1`, `.idx` and trailing `→`/`›` on `.link-btn`, `.pill-btn`, `.matrix-cta` etc. Plain text arrows won't animate.
 - Because of that, 3 small CSS changes in `globals.css` (marked "Next.js port"): `.split-wi` and `.idx-ch` are only hidden under `html.motion` (otherwise reduced-motion users would see nothing), and both hero diagram layouts are rendered with CSS choosing `.hs-wide`/`.hs-narrow` at 640px.
@@ -92,8 +109,7 @@ Next.js 16 (App Router, TS, React 19) on **Vercel** (region `bom1`) · **Firebas
 - **Articles:** `lib/data/articles.ts` follows the Firestore `articles` model (`keyTakeaways`, `bodyMd`, `readMinutes`…) plus optional display fields (`lead`, `photo`, `takeawayLabel`, `inlineCta`, `closingCta`, `metaTitle`). Bodies are Markdown in a small dialect (`lib/markdown.ts`, unit-tested; `> text` is the crimson callout) rendered by `components/sections/ArticleBody.tsx` without raw HTML. When the admin article editor is built (Phase 4), add those optional fields to the Firestore model or fall back to the defaults the page already uses.
 - **Forms and placeholders (to replace in later phases):**
   - `components/forms/ContactForm.tsx`: `?stage=` pre-selects the type (values in `lib/data/contact.ts`, guarded by `tests/unit/stages.test.ts`). Until `/api/contact` exists (Phase 5), submitting opens the visitor's email app with the enquiry filled in.
-  - `/careers/apply` + `components/forms/ApplyForm.tsx`: `?job=<slug>` fills role and area; the page calls `requireUser()` and shows the real email. Phase 3 adds the PRD fields (phone, CV, Turnstile). Submitting says applications aren't connected yet.
-  - `lib/cms/jobs.ts` `getOpenJobs()` returns the 3 seed roles from `lib/data/jobs-seed.ts` as if open. **Phase 3 must replace it with the Firestore query**; the seeds get imported as drafts.
+  - `/careers/apply` + `components/forms/ApplyForm.tsx`: `?job=<slug>` fills role and area; the page calls `requireUser()` and shows the real email. Phase 3 wired the full form (see "Careers" above).
   - `EnquiryCta` takes an optional `cta.href` (Careers points it at `/careers/apply`).
 - Careers email is `careers@elifsi.com.np` (`siteConfig.careersEmail`; the prototype's `careers@elifsi.com` was wrong).
 - `lib/data/process.ts` holds the 8 steps for both `/process` and the homepage rail. `components/sections/EvrryChat.tsx` is the state-driven port of `initEvrryChat`.

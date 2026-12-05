@@ -33,7 +33,7 @@ export default async function ApplyPage(props: PageProps<"/careers/apply">) {
             Signed in as <strong style={{ color: "var(--contrast)" }}>{user.email}</strong>. Submissions route directly
             into Elifsi&apos;s engineering hiring inbox.
           </p>
-          <ApplyForm roleTitle={job?.title} department={job?.department} />
+          <ApplyForm email={user.email} jobSlug={job?.slug} roleTitle={job?.title} department={job?.department} />
         </div>
       </div>
     </section>

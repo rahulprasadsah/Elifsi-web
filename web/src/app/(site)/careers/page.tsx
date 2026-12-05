@@ -8,6 +8,9 @@ const lead =
 
 export const metadata: Metadata = { title: "Careers", description: lead };
 
+// Jobs come from Firestore: rebuilt every 5 minutes and on admin saves (Phase 4).
+export const revalidate = 300;
+
 const hiringSteps = [
   ["Portfolio & Code Review", "Share your GitHub, live shipped apps, or design work—we review real craft before scheduling calls."],
   ["Technical Walkthrough", "A focused conversation on architecture, debugging, APIs, and product trade-offs—no trivia puzzles."],
@@ -50,7 +53,9 @@ export default async function CareersPage() {
                 {jobs.map((job) => (
                   <div className="ruled-row" key={job.slug}>
                     <span className="row-idx">{job.code}</span>
-                    <span className="row-title">{job.title}</span>
+                    <Link className="row-title" href={`/careers/${job.slug}`}>
+                      {job.title}
+                    </Link>
                     <p className="row-desc">
                       {job.summary} {job.location} · {job.employmentType}.
                     </p>

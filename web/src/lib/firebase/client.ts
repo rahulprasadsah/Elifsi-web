@@ -2,6 +2,7 @@
 
 import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { getAuth, inMemoryPersistence, setPersistence, type Auth } from "firebase/auth";
+import { getStorage, type FirebaseStorage } from "firebase/storage";
 
 // Firebase browser SDK (docs/TECHNICAL-DESIGN.md §4). The web config is public
 // by design; security comes from Auth, the session cookie and the rules.
@@ -43,4 +44,9 @@ export function firebaseAuth(): Promise<Auth> {
     return auth;
   })();
   return authPromise;
+}
+
+/** Cloud Storage for the browser (CV uploads only; see app/api/careers/upload-token). */
+export function firebaseStorage(): FirebaseStorage {
+  return getStorage(firebaseApp());
 }

@@ -1,0 +1,45 @@
+// Deployed to elifsi-np. Source of truth: this file (docs/DATA-MODEL.md §4 explains it).
+// The site itself reads and writes through the Admin SDK on the server; these rules make
+// sure nothing leaks if the client SDK is pointed at the database directly.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin()  { return signedIn() && request.auth.token.admin == true; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if false;                       // server only
+    }
+
+    match /jobs/{slug} {
+      allow read: if resource.data.status == 'open' || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /applications/{id} {
+      allow read: if isAdmin() || isOwner(resource.data.uid);
+      allow create, delete: if false;              // server only
+      allow update: if isAdmin();
+    }
+
+    match /inquiries/{id} {
+      allow read, update: if isAdmin();
+      allow create, delete: if false;              // server only
+    }
+
+    match /articles/{slug} {
+      allow read: if resource.data.status == 'published' || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /rateLimits/{key} {
+      allow read, write: if false;                 // server only
+    }
+
+    match /{document=**} {
+      allow read, write: if false;                 // deny everything else
+    }
+  }
+}
