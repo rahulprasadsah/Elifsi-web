@@ -18,8 +18,8 @@ The marketing website + careers + admin panel for **Elifsi Technologies Private 
 |---|---|
 | UI prototype (`UI/`) | **Complete.** Static HTML/CSS/JS, the visual source of truth. |
 | Planning docs (`docs/`) | **Complete.** PRD, technical design, data model, page map, deployment. |
-| Production app (`web/`, Next.js + Firebase) | **Phase 0 done** (commit `a6943ad`). **Phase 1 built** (uncommitted): header, footer, motion runtime and all 26 public pages match the prototype exactly (text, section heights, titles) at 1440px and 375px. Sign-in, Apply and Contact are UI only (see below). No Firebase yet. **Next: Phase 2 (Firebase Auth).** |
-| Git | On `master`; Phase 0 committed, Phase 1 work uncommitted. `apiand.txt` in the root is the user's: don't commit it. |
+| Production app (`web/`, Next.js + Firebase) | **Phase 0** (commit `a6943ad`) and **Phase 1** (commit `049ec77`) done: header, footer, motion runtime and all 26 public pages match the prototype exactly (text, section heights, titles) at 1440px and 375px. Sign-in, Apply and Contact are UI only (see below). No Firebase yet. **Next: Phase 2 (Firebase Auth).** |
+| Git | On `master`; Phases 0 and 1 committed, not pushed. `apiand.txt` in the root is the user's: don't commit it. |
 
 ### Next steps (from `docs/PRD.md` §9; ≈12–16 working days total)
 0. ~~Setup: Next.js 16 app in `web/`, port `UI/styles.css` + fonts, env files.~~ Done. (Firebase dev project moves to Phase 2.)
