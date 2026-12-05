@@ -18,7 +18,7 @@ The marketing website + careers + admin panel for **Elifsi Technologies Private 
 |---|---|
 | UI prototype (`UI/`) | **Complete.** Static HTML/CSS/JS, the visual source of truth. |
 | Planning docs (`docs/`) | **Complete.** PRD, technical design, data model, page map, deployment. |
-| Production app (`web/`, Next.js + Firebase) | **Phase 0** (commit `a6943ad`) and **Phase 1** (commit `049ec77`) done: header, footer, motion runtime and all 26 public pages match the prototype exactly (text, section heights, titles) at 1440px and 375px. **Phase 2 (Firebase Auth)** committed (`ef80693`, see §4a "Auth"). **Phase 3 (careers) in progress, not committed** (see §4a "Careers"): code and unit tests done; waiting for the Storage bucket, the rules deploy and an end-to-end test. **Phase 4 (admin) partly built, not committed:** Dashboard, Jobs and Applications done and browser-tested; Enquiries and Articles still to do. Contact still doesn't submit. |
+| Production app (`web/`, Next.js + Firebase) | **Phase 0** (commit `a6943ad`) and **Phase 1** (commit `049ec77`) done: header, footer, motion runtime and all 26 public pages match the prototype exactly (text, section heights, titles) at 1440px and 375px. **Phase 2 (Firebase Auth)** committed (`ef80693`, see §4a "Auth"). **Phase 3 (careers) in progress, not committed** (see §4a "Careers"): code and unit tests done; waiting for the Storage bucket, the rules deploy and an end-to-end test. **Phase 4 (admin)** built and browser-tested (Dashboard, Jobs, Applications committed in `fd7f8c4`; Enquiries and Articles not committed yet). **Phase 5 (contact + Evrry forms)** built, unit- and browser-tested, but **no live submission yet** (founder skipped it: it sends a real email). Phases 4b and 5 not committed. |
 | Git | On `master`; Phases 0 and 1 committed, not pushed. `apiand.txt` in the root is the user's: don't commit it. |
 
 ### Next steps (from `docs/PRD.md` §9; ≈12–16 working days total)
@@ -26,9 +26,9 @@ The marketing website + careers + admin panel for **Elifsi Technologies Private 
 1. ~~Rebuild the 26 public pages as routes/components.~~ Done (`/careers/[slug]` added in Phase 3).
 2. ~~Firebase Auth (email/password + Google) with server session cookies.~~ Built (see §4a "Auth"). Tested end to end on localhost on 2026-12-05 with throwaway accounts, since deleted: unverified account held back (browser and server), sign-in → redirect → apply page, `users/{uid}` row, `set-admin` → session ended → Admin badge, sign-out. **Not yet tested:** the real verification email link, and Google sign-in (needs the founder's Google account in the popup).
 3. **In progress →** Careers: jobs from Firestore, apply form with CV upload to Storage, limits, emails.
-4. **In progress →** Admin panel: ~~dashboard, jobs, applications pipeline~~ done (see §4a "Admin"); **next:** enquiries, articles editor.
-5. Contact + Evrry forms: Firestore + Resend email + Turnstile.
-6. SEO (metadata, sitemap, robots, JSON-LD) + Privacy, Terms, 404.
+4. ~~Admin panel: dashboard, jobs, applications pipeline, enquiries, articles.~~ Done (see §4a "Admin"). P1 left: CSV export, admins list.
+5. ~~Contact + Evrry forms~~ Built (see §4a "Contact"). Not yet sent for real (it emails contact@elifsi.com.np).
+6. **Next →** SEO (metadata, sitemap, robots, JSON-LD) + Privacy, Terms, 404.
 7. Tests (Vitest, Firebase rules tests on emulator, Playwright).
 8. Launch on Vercel; Cloudflare DNS; Resend domain verification.
 
@@ -97,6 +97,16 @@ Next.js 16 (App Router, TS, React 19) on **Vercel** (region `bom1`) · **Firebas
 - **Mutations:** `app/admin/actions.ts` Server Actions. Job saves call `updateTag("jobs")` + `revalidatePath` so public pages update at once. Job slug is fixed after creation (it's the doc ID and applications refer to it); `apply` is reserved. Status changes append `statusHistory {status, at, by: admin email}` and reset `retainUntil` (+12 months; `null` once hired).
 - **Forms submit via `onSubmit` + `startTransition(action)`**, not `<form action>`: React 19 resets uncontrolled fields after a form action, which would wipe the editor on a validation error.
 - **CV download:** `GET /api/admin/applications/[id]/cv` checks the file exists, then 302s to a 10-minute signed V4 URL.
+- **Enquiries:** `/admin/inquiries` (archived hidden unless filtered), detail with "Reply by email" (mailto with subject), status New/Replied/Archived, notes. Empty until Phase 5 writes `inquiries`.
+- **Articles:** `lib/cms/articles.ts` merges the code articles with **published** Firestore `articles` (same slug replaces; a draft never does, so the built-in text stays live while an edit is prepared). Homepage "Engineering Notes", `/insights` and `/insights/[slug]` read it (static, `revalidate = 300`, `updateTag("articles")` on save). Order is **oldest first**, as in the prototype; the homepage shows the first 4, so a new article only appears on the homepage if the list order is changed (open question for the founder). Editor `components/admin/ArticleEditor.tsx`: all display fields, Write/Preview, reading-time estimate. "Delete my version" on an edited built-in article restores the built-in text.
+
+### Contact (Phase 5)
+- One form (`components/forms/ContactForm.tsx`) takes contact, Evrry early access (`?stage=evrry`) and partner (`?stage=evrry-partner`) enquiries. Added an optional **Company** field (from DATA-MODEL) and a hidden honeypot (`website`).
+- `POST /api/contact`: same origin → zod (`lib/contact-schema.ts`) → honeypot (fake 201, nothing saved) → Turnstile → **5 per hour per IP** (`lib/rate-limit.ts`: `rateLimits/contact:{sha256(salt:ip)}`, fixed window in a transaction; IPs never stored) → `inquiries` doc → notification email to Elifsi via `after()` (`lib/email/enquiry.ts`, reply-to = visitor).
+- **No auto-reply to the visitor**, on purpose: it would let anyone make our domain email any address.
+- `RATE_LIMIT_SALT` was generated into `web/.env.local`; Vercel needs its own (`openssl rand -hex 32`). A Firestore **TTL policy on `rateLimits.expiresAt`** must be enabled at launch (console → Firestore → TTL).
+- `sourcePage` = the same-site page the visitor came from (e.g. `/products/evrry`), else `/contact?…`.
+- Fixed a Phase 1 bug: below 960px `.grid-12`'s 11 column gaps (352px) pushed `.col-*` 1px past a 375px screen (contact, articles); `column-gap: 0` there.
 
 ### How the prototype's motion and markup were ported (Phase 1)
 - **Split on the server, not in the browser.** `components/motion/text.tsx` renders what `app.js` used to build at runtime: `<SplitHeading>` (headline words, adds `is-split`), `<Idx>` (section index digits), `<Arw>`/`<WithArrow>` (hover-nudged arrows). Use them for every `.display-section`, `.page-title`, `.matrix-title`, hero `h1`, `.idx` and trailing `→`/`›` on `.link-btn`, `.pill-btn`, `.matrix-cta` etc. Plain text arrows won't animate.

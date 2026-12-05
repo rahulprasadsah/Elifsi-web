@@ -300,6 +300,9 @@ h1, h2, h3, h4 { margin: 0; }
 
 .grid-12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px 32px; }
 .col-3, .col-4, .col-5, .col-7, .col-8, .col-9 { grid-column: span 12; }
+/* Next.js port (Phase 5): below 960px every column spans all 12 tracks, so the 11 column gaps
+   (352px) only pushed it 1px past the 375px screen. No gaps there; the layout is unchanged. */
+@media (max-width: 959px) { .grid-12 { column-gap: 0; } }
 @media (min-width: 960px) {
   .col-3 { grid-column: span 3; }
   .col-4 { grid-column: span 4; }

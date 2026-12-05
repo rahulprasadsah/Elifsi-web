@@ -5,11 +5,15 @@ import { HeroVisual } from "@/components/sections/HeroVisual";
 import { IndexStrip } from "@/components/sections/IndexStrip";
 import { StepRail } from "@/components/sections/StepRail";
 import { Photo } from "@/components/ui/Photo";
-import { codeArticles } from "@/lib/data/articles";
+import { getArticles } from "@/lib/cms/articles";
 import { audienceTiles, disciplines, heroIndex, methodSteps, stageCards } from "@/lib/data/home";
 import { siteConfig } from "@/lib/site-config";
 
-export default function HomePage() {
+// "Engineering Notes" lists CMS articles: rebuilt every 5 minutes and on admin saves.
+export const revalidate = 300;
+
+export default async function HomePage() {
+  const articles = await getArticles();
   return (
     <>
       {/* HERO: meta bar, headline, stack diagram, index strip */}
@@ -242,7 +246,7 @@ export default function HomePage() {
           </div>
 
           <div className="readings-grid">
-            {codeArticles.slice(0, 4).map((a) => (
+            {articles.slice(0, 4).map((a) => (
               <Link className="reading-card" href={`/insights/${a.slug}`} key={a.slug}>
                 <div>
                   <span className="mono-kicker">

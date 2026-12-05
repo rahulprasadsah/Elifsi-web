@@ -13,7 +13,7 @@ export default async function AdminDashboard() {
   const cards = [
     { href: "/admin/applications?status=new", label: "New applications", value: counts.newApplications, note: `${counts.totalApplications} in total` },
     { href: "/admin/jobs", label: "Open jobs", value: counts.openJobs, note: `${counts.totalJobs} roles, incl. drafts and closed` },
-    { href: null, label: "New enquiries", value: counts.newInquiries, note: "Contact form arrives in Phase 5" },
+    { href: "/admin/inquiries?status=new", label: "New enquiries", value: counts.newInquiries, note: "From the contact and Evrry forms" },
   ];
 
   return (

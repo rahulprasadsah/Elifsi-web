@@ -5,7 +5,11 @@ import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { isApplicationStatus, retainUntilFor, STATUS_LABELS } from "@/lib/admin/application-status";
+import { articleSchema, publishDateToDate } from "@/lib/admin/article-schema";
+import { INQUIRY_STATUS_LABELS, isInquiryStatus } from "@/lib/admin/inquiry-status";
 import { closingDateToDate, jobSchema } from "@/lib/admin/job-schema";
+import { ARTICLES_TAG } from "@/lib/cms/articles";
+import { codeArticles } from "@/lib/data/articles";
 import { fieldErrors } from "@/lib/careers/application";
 import { JOBS_TAG } from "@/lib/cms/jobs";
 import { adminDb } from "@/lib/firebase/admin";
@@ -123,4 +127,123 @@ export async function saveApplicationNotes(_prev: FormState, form: FormData): Pr
   }
   revalidatePath(`/admin/applications/${id}`);
   return { ok: true, message: "Notes saved." };
+}
+
+// ---------- Enquiries ----------
+
+export async function setInquiryStatus(_prev: FormState, form: FormData): Promise<FormState> {
+  await requireAdmin();
+  const id = String(form.get("id") ?? "");
+  const status = form.get("status");
+  if (!/^[A-Za-z0-9]{1,64}$/.test(id) || !isInquiryStatus(status)) return { message: "Invalid request." };
+  try {
+    await adminDb().collection("inquiries").doc(id).update({ status, updatedAt: FieldValue.serverTimestamp() });
+  } catch {
+    return { message: "Couldn't update the status. Please try again." };
+  }
+  revalidatePath(`/admin/inquiries/${id}`);
+  revalidatePath("/admin/inquiries");
+  revalidatePath("/admin");
+  return { ok: true, message: `Status: ${INQUIRY_STATUS_LABELS[status]}.` };
+}
+
+export async function saveInquiryNotes(_prev: FormState, form: FormData): Promise<FormState> {
+  await requireAdmin();
+  const id = String(form.get("id") ?? "");
+  const notes = String(form.get("adminNotes") ?? "");
+  if (!/^[A-Za-z0-9]{1,64}$/.test(id)) return { message: "Invalid request." };
+  if (notes.length > 10000) return { message: "Notes: keep them under 10,000 characters." };
+  try {
+    await adminDb().collection("inquiries").doc(id).update({ adminNotes: notes, updatedAt: FieldValue.serverTimestamp() });
+  } catch {
+    return { message: "Couldn't save the notes. Please try again." };
+  }
+  revalidatePath(`/admin/inquiries/${id}`);
+  return { ok: true, message: "Notes saved." };
+}
+
+// ---------- Articles ----------
+
+function refreshPublicArticles(slug: string) {
+  updateTag(ARTICLES_TAG);
+  revalidatePath("/");
+  revalidatePath("/insights");
+  revalidatePath(`/insights/${slug}`);
+}
+
+/**
+ * Create or update `articles/{slug}`. `mode`: "new" (slug must be free and not a
+ * code article's), "edit" (stored article or override exists), "override"
+ * (first save of an edit to a code article).
+ */
+export async function saveArticle(_prev: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const mode = String(form.get("mode") ?? "");
+  const originalSlug = String(form.get("originalSlug") ?? "");
+  const parsed = articleSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { message: "Please fix the fields marked below.", fields: fieldErrors(parsed.error) };
+  const a = parsed.data;
+  if (mode !== "new" && a.slug !== originalSlug) return { message: "The slug can't change after an article is created." };
+  if (mode === "new" && codeArticles.some((c) => c.slug === a.slug)) {
+    return { message: "A built-in article already uses this slug.", fields: { slug: "Already used by a built-in article." } };
+  }
+
+  const ref = adminDb().collection("articles").doc(a.slug);
+  const fields = {
+    title: a.title,
+    metaTitle: a.metaTitle,
+    category: a.category,
+    summary: a.summary,
+    lead: a.lead,
+    photo: a.photo,
+    takeawayLabel: a.takeawayLabel,
+    keyTakeaways: a.keyTakeaways,
+    bodyMd: a.bodyMd,
+    readMinutes: a.readMinutes,
+    inlineCta: a.inlineCtaLabel ? { label: a.inlineCtaLabel, stage: a.inlineCtaStage } : null,
+    closingCta: a.closingCtaLabel ? { label: a.closingCtaLabel, stage: a.closingCtaStage } : null,
+    status: a.status,
+    publishedAt: Timestamp.fromDate(publishDateToDate(a.publishedAt)),
+    coverImage: null,
+    updatedAt: FieldValue.serverTimestamp(),
+    updatedBy: admin.uid,
+  };
+  try {
+    await adminDb().runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (mode === "new" && snap.exists) throw new Error("slug-taken");
+      if (mode === "edit" && !snap.exists) throw new Error("missing");
+      if (snap.exists) tx.update(ref, fields);
+      else tx.create(ref, { ...fields, createdAt: FieldValue.serverTimestamp() });
+    });
+  } catch (err) {
+    const code = err instanceof Error ? err.message : "";
+    if (code === "slug-taken") return { message: "An article with this slug already exists.", fields: { slug: "Already used." } };
+    if (code === "missing") return { message: "This article was deleted in the meantime." };
+    console.error("[admin] saveArticle failed: %s", code);
+    return { message: "Couldn't save. Please try again." };
+  }
+
+  refreshPublicArticles(a.slug);
+  if (mode === "new") redirect(`/admin/articles/${a.slug}?saved=1`);
+  const isCode = codeArticles.some((c) => c.slug === a.slug);
+  return {
+    ok: true,
+    message:
+      a.status === "published"
+        ? "Saved and published."
+        : isCode
+          ? "Saved as a draft. The built-in version stays live until you publish."
+          : "Saved as a draft (not on the site).",
+  };
+}
+
+/** Delete the stored article. For a built-in article, this restores the built-in version. */
+export async function deleteArticle(form: FormData): Promise<void> {
+  await requireAdmin();
+  const slug = String(form.get("slug") ?? "");
+  if (!/^[a-z0-9-]{1,100}$/.test(slug)) return;
+  await adminDb().collection("articles").doc(slug).delete();
+  refreshPublicArticles(slug);
+  redirect(`/admin/articles?deleted=${codeArticles.some((c) => c.slug === slug) ? "restored" : "1"}`);
 }

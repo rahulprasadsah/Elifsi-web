@@ -3,25 +3,26 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleBody } from "@/components/sections/ArticleBody";
 import { contactHref, EnquiryCta, PageHeader } from "@/components/sections/PageBlocks";
-import { codeArticles, getArticle } from "@/lib/data/articles";
+import { getArticleBySlug, getArticles } from "@/lib/cms/articles";
 
-export const dynamicParams = false;
+// Static, rebuilt every 5 minutes and on admin saves; new slugs render on first visit.
+export const revalidate = 300;
 
-export function generateStaticParams() {
-  return codeArticles.map((a) => ({ slug: a.slug }));
+export async function generateStaticParams() {
+  return (await getArticles()).map((a) => ({ slug: a.slug }));
 }
 
 export async function generateMetadata(props: PageProps<"/insights/[slug]">): Promise<Metadata> {
-  const article = getArticle((await props.params).slug);
+  const article = (await getArticleBySlug((await props.params).slug))?.article;
   return article
     ? { title: article.metaTitle ? { absolute: article.metaTitle } : article.title, description: article.lead ?? article.summary }
     : {};
 }
 
 export default async function ArticlePage(props: PageProps<"/insights/[slug]">) {
-  const article = getArticle((await props.params).slug);
-  if (!article) notFound();
-  const position = codeArticles.indexOf(article) + 1;
+  const found = await getArticleBySlug((await props.params).slug);
+  if (!found) notFound();
+  const { article, position } = found;
 
   return (
     <>

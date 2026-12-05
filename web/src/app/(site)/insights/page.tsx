@@ -2,21 +2,25 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { WithArrow } from "@/components/motion/text";
 import { EnquiryCta, PageHeader } from "@/components/sections/PageBlocks";
-import { codeArticles } from "@/lib/data/articles";
+import { getArticles } from "@/lib/cms/articles";
 
 const lead =
   "Practical technical notes on full-stack architecture, permission-safe AI systems, workflow automation, and shipping fast, search-ready web applications.";
 
 export const metadata: Metadata = { title: "Engineering Notes & Insights", description: lead };
 
-export default function InsightsPage() {
+// Code articles + published Firestore articles: rebuilt every 5 minutes and on admin saves.
+export const revalidate = 300;
+
+export default async function InsightsPage() {
+  const articles = await getArticles();
   return (
     <>
       <PageHeader crumbs={[{ label: "Insights" }]} idx="05" label="Engineering Notes" title="Guides from our engineers." lead={lead} />
       <section className="section">
         <div className="frame">
           <ol className="notes-list" style={{ marginTop: 0, borderTop: "1px solid var(--contrast)" }}>
-            {codeArticles.map((a) => (
+            {articles.map((a) => (
               <li className="note-item" key={a.slug}>
                 <Link className="note-link" href={`/insights/${a.slug}`}>
                   <span className="mono-label" style={{ color: "var(--accent)" }}>

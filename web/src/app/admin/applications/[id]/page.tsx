@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ApplicationStatusForm, ApplicationNotesForm } from "@/components/admin/ApplicationForms";
+import { ApplicationStatusForm, NotesForm } from "@/components/admin/StatusForms";
 import { requireAdmin } from "@/lib/auth";
 import { STATUS_LABELS, formatNepalTime } from "@/lib/admin/application-status";
 import { getApplication } from "@/lib/admin/data";
@@ -98,7 +98,7 @@ export default async function AdminApplication(props: PageProps<"/admin/applicat
       </div>
 
       <div className="admin-panel">
-        <ApplicationNotesForm id={app.id} notes={app.adminNotes} />
+        <NotesForm id={app.id} notes={app.adminNotes} kind="application" />
       </div>
     </>
   );
