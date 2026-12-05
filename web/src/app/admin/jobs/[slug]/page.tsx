@@ -5,8 +5,9 @@ import { requireAdmin } from "@/lib/auth";
 import { getJobForEdit } from "@/lib/admin/data";
 import { deleteJob } from "@/app/admin/actions";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
+import { adminMetadata } from "@/lib/admin/metadata";
 
-export const metadata = { title: "Edit job" };
+export const generateMetadata = () => adminMetadata("Edit job");
 
 export default async function EditJob(props: PageProps<"/admin/jobs/[slug]">) {
   await requireAdmin();

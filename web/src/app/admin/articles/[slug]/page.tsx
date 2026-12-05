@@ -5,8 +5,9 @@ import { ArticleEditor } from "@/components/admin/ArticleEditor";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { requireAdmin } from "@/lib/auth";
 import { getArticleForEdit } from "@/lib/admin/data";
+import { adminMetadata } from "@/lib/admin/metadata";
 
-export const metadata = { title: "Edit article" };
+export const generateMetadata = () => adminMetadata("Edit article");
 
 export default async function EditArticle(props: PageProps<"/admin/articles/[slug]">) {
   await requireAdmin();

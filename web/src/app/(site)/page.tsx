@@ -8,6 +8,10 @@ import { Photo } from "@/components/ui/Photo";
 import { getArticles } from "@/lib/cms/articles";
 import { audienceTiles, disciplines, heroIndex, methodSteps, stageCards } from "@/lib/data/home";
 import { siteConfig } from "@/lib/site-config";
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = pageMetadata({ title: siteConfig.title, absoluteTitle: true, description: siteConfig.description, path: "/" });
 
 // "Engineering Notes" lists CMS articles: rebuilt every 5 minutes and on admin saves.
 export const revalidate = 300;

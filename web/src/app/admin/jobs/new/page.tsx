@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { JobEditor } from "@/components/admin/JobEditor";
 import { requireAdmin } from "@/lib/auth";
+import { adminMetadata } from "@/lib/admin/metadata";
 
-export const metadata = { title: "New job" };
+export const generateMetadata = () => adminMetadata("New job");
 
 export default async function NewJob() {
   await requireAdmin();

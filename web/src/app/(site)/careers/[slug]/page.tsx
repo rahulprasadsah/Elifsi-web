@@ -5,6 +5,7 @@ import { ArticleBody } from "@/components/sections/ArticleBody";
 import { EnquiryCta, PageHeader } from "@/components/sections/PageBlocks";
 import { getJobBySlug, getOpenJobs } from "@/lib/cms/jobs";
 import { jobPostingJsonLd, jsonLdString } from "@/lib/job-posting";
+import { pageMetadata } from "@/lib/seo";
 
 // Job detail (docs/PAGE-MAP.md): static, refreshed every 5 minutes and on
 // admin saves (Phase 4). Draft or closed roles 404.
@@ -17,7 +18,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata(props: PageProps<"/careers/[slug]">): Promise<Metadata> {
   const job = await getJobBySlug((await props.params).slug);
-  return job ? { title: `${job.title} — Careers`, description: job.summary } : {};
+  return job ? pageMetadata({ title: `${job.title} — Careers`, description: job.summary, path: `/careers/${job.slug}` }) : {};
 }
 
 function closingDate(iso: string) {

@@ -8,8 +8,9 @@ import {
   type ApplicationFilters,
 } from "@/lib/admin/application-status";
 import { listAllJobs, listApplications } from "@/lib/admin/data";
+import { adminMetadata } from "@/lib/admin/metadata";
 
-export const metadata = { title: "Applications" };
+export const generateMetadata = () => adminMetadata("Applications");
 
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
 

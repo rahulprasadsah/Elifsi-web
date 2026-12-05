@@ -4,10 +4,15 @@ import { SplitHeading } from "@/components/motion/text";
 import { Annotation, Breadcrumbs } from "@/components/sections/PageBlocks";
 import { getJobBySlug } from "@/lib/cms/jobs";
 import { requireUser } from "@/lib/auth";
+import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: { absolute: "Apply for a Role — Elifsi Technologies" },
-  description: "Apply for an engineering, AI or design role at Elifsi Technologies.",
+  ...pageMetadata({
+    title: "Apply for a Role — Elifsi Technologies",
+    absoluteTitle: true,
+    description: "Apply for an engineering, AI or design role at Elifsi Technologies.",
+    path: "/careers/apply",
+  }),
   robots: { index: false },
 };
 

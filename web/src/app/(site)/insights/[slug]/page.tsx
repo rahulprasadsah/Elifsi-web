@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { ArticleBody } from "@/components/sections/ArticleBody";
 import { contactHref, EnquiryCta, PageHeader } from "@/components/sections/PageBlocks";
 import { getArticleBySlug, getArticles } from "@/lib/cms/articles";
+import { pageMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { articleLd } from "@/lib/structured-data";
 
 // Static, rebuilt every 5 minutes and on admin saves; new slugs render on first visit.
 export const revalidate = 300;
@@ -15,7 +18,15 @@ export async function generateStaticParams() {
 export async function generateMetadata(props: PageProps<"/insights/[slug]">): Promise<Metadata> {
   const article = (await getArticleBySlug((await props.params).slug))?.article;
   return article
-    ? { title: article.metaTitle ? { absolute: article.metaTitle } : article.title, description: article.lead ?? article.summary }
+    ? pageMetadata({
+        title: article.metaTitle ?? article.title,
+        absoluteTitle: Boolean(article.metaTitle),
+        description: article.lead ?? article.summary,
+        path: `/insights/${article.slug}`,
+        photo: article.photo,
+        type: "article",
+        publishedTime: article.publishedAt,
+      })
     : {};
 }
 
@@ -26,6 +37,7 @@ export default async function ArticlePage(props: PageProps<"/insights/[slug]">) 
 
   return (
     <>
+      <JsonLd data={articleLd(article)} />
       <PageHeader
         crumbs={[{ href: "/insights", label: "Insights" }, { label: article.category }]}
         idx={String(position).padStart(2, "0")}

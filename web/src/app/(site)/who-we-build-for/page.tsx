@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EnquiryCta, MetaArrow, PageHeader, RuledList } from "@/components/sections/PageBlocks";
 import { audiences } from "@/lib/data/audiences";
+import { pageMetadata } from "@/lib/seo";
 
 const lead =
   "Every builder and organization brings different constraints on timeline, codebase complexity, compliance, and scale. Explore how our in-house engineers work across all six partner tracks worldwide.";
 
-export const metadata: Metadata = { title: "Who We Build For", description: lead };
+export const metadata: Metadata = pageMetadata({ title: "Who We Build For", description: lead, path: "/who-we-build-for" });
 
 export default function AudiencesPage() {
   return (

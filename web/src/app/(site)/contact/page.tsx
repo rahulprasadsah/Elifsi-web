@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { ContactForm } from "@/components/forms/ContactForm";
 import { PageHeader } from "@/components/sections/PageBlocks";
 import { siteConfig } from "@/lib/site-config";
+import { pageMetadata } from "@/lib/seo";
 
 const lead =
   "Share your product goal, technical spec, or engineering application. Our team responds within 1–2 business days.";
 
-export const metadata: Metadata = { title: "Contact", description: lead };
+export const metadata: Metadata = pageMetadata({ title: "Contact", description: lead, path: "/contact" });
 
 export default function ContactPage() {
   return (

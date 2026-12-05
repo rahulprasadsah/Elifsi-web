@@ -2,9 +2,9 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { formatNepalTime, STATUS_LABELS } from "@/lib/admin/application-status";
 import { dashboardCounts, listApplications } from "@/lib/admin/data";
+import { adminMetadata } from "@/lib/admin/metadata";
 
-// Absolute: the layout's title template only reaches child pages, not this one.
-export const metadata = { title: { absolute: "Dashboard — Elifsi Admin" } };
+export const generateMetadata = () => adminMetadata("Dashboard");
 
 export default async function AdminDashboard() {
   await requireAdmin();

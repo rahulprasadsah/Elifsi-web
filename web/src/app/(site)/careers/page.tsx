@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Annotation, EnquiryCta, PageHeader } from "@/components/sections/PageBlocks";
 import { getOpenJobs } from "@/lib/cms/jobs";
+import { pageMetadata } from "@/lib/seo";
 
 const lead =
   "We recruit full-stack developers, AI engineers, and product designers who take pride in shipping clean, reliable software for individuals, startups, SMBs, agencies, governments, and enterprise teams.";
 
-export const metadata: Metadata = { title: "Careers", description: lead };
+export const metadata: Metadata = pageMetadata({ title: "Careers", description: lead, path: "/careers", photo: "1517245386807-bb43f82c33c4" });
 
 // Jobs come from Firestore: rebuilt every 5 minutes and on admin saves (Phase 4).
 export const revalidate = 300;

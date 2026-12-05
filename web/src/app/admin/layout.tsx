@@ -10,10 +10,9 @@ import { requireAdmin } from "@/lib/auth";
 // 404. Layouts don't re-run on every navigation, so each page and action also
 // calls requireAdmin() itself.
 
-export const metadata: Metadata = {
-  title: { default: "Admin", template: "%s — Elifsi Admin" },
-  robots: { index: false, follow: false },
-};
+// Titles come from each page's adminMetadata(), which shows a plain 404 title
+// to non-admins; no title template here, since it would leak "Elifsi Admin".
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 // The site's motion system isn't running here; drop html.motion before paint
 // so nothing stays pre-hidden.

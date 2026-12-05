@@ -4,8 +4,9 @@ import { formatNepalTime } from "@/lib/admin/application-status";
 import { listInquiries } from "@/lib/admin/data";
 import { INQUIRY_STATUSES, INQUIRY_STATUS_LABELS, enquiryTypeLabel, filterInquiries } from "@/lib/admin/inquiry-status";
 import { enquiryTypes } from "@/lib/data/contact";
+import { adminMetadata } from "@/lib/admin/metadata";
 
-export const metadata = { title: "Enquiries" };
+export const generateMetadata = () => adminMetadata("Enquiries");
 
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
 

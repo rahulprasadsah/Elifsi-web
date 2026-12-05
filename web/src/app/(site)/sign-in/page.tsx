@@ -5,10 +5,10 @@ import { Annotation, Breadcrumbs } from "@/components/sections/PageBlocks";
 import { SplitHeading } from "@/components/motion/text";
 import { getCurrentUser } from "@/lib/auth";
 import { safeRedirectPath } from "@/lib/redirect";
+import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Sign In",
-  description: "Sign in to your Elifsi account to apply for roles.",
+  ...pageMetadata({ title: "Sign In", description: "Sign in to your Elifsi account to apply for roles.", path: "/sign-in" }),
   robots: { index: false },
 };
 

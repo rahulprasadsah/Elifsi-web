@@ -12,14 +12,14 @@ The marketing website + careers + admin panel for **Elifsi Technologies Private 
 - **Tagline:** "Building Software. Creating Possibilities." Hero headline: "Engineering software that scales with you."
 - **Owner/user:** the founder (writes in short, informal English; prefers plain explanations, one decision at a time, and seeing changes verified in the browser).
 
-## 2. Current status (2026-12-05, Phase 1 built)
+## 2. Current status (2026-12-05, Phases 0–6 built)
 
 | Stage | State |
 |---|---|
 | UI prototype (`UI/`) | **Complete.** Static HTML/CSS/JS, the visual source of truth. |
 | Planning docs (`docs/`) | **Complete.** PRD, technical design, data model, page map, deployment. |
-| Production app (`web/`, Next.js + Firebase) | **Phase 0** (commit `a6943ad`) and **Phase 1** (commit `049ec77`) done: header, footer, motion runtime and all 26 public pages match the prototype exactly (text, section heights, titles) at 1440px and 375px. **Phase 2 (Firebase Auth)** committed (`ef80693`, see §4a "Auth"). **Phase 3 (careers) in progress, not committed** (see §4a "Careers"): code and unit tests done; waiting for the Storage bucket, the rules deploy and an end-to-end test. **Phase 4 (admin)** built and browser-tested (Dashboard, Jobs, Applications committed in `fd7f8c4`; Enquiries and Articles not committed yet). **Phase 5 (contact + Evrry forms)** built, unit- and browser-tested, but **no live submission yet** (founder skipped it: it sends a real email). Phases 4b and 5 not committed. |
-| Git | On `master`; Phases 0 and 1 committed, not pushed. `apiand.txt` in the root is the user's: don't commit it. |
+| Production app (`web/`, Next.js + Firebase) | **Phase 0** (commit `a6943ad`) and **Phase 1** (commit `049ec77`) done: header, footer, motion runtime and all 26 public pages match the prototype exactly (text, section heights, titles) at 1440px and 375px. **Phase 2 (Firebase Auth)** committed (`ef80693`, see §4a "Auth"). **Phase 3 (careers)** committed (`fd7f8c4`); still waiting for the Storage bucket, the rules deploy and an end-to-end application test. **Phase 4 (admin)** committed (`fd7f8c4`, `dc7abf6`). **Phase 5 (contact + Evrry forms)** committed (`dc7abf6`), no live submission yet (founder skipped it: it sends a real email). **Phase 6 (SEO, legal, 404, CSP)** built and checked on a production build, **not committed**. **Next: Phase 7 (tests).** |
+| Git | On `master`; Phases 0–5 committed, not pushed. `apiand.txt` in the root is the user's: don't commit it. |
 
 ### Next steps (from `docs/PRD.md` §9; ≈12–16 working days total)
 0. ~~Setup: Next.js 16 app in `web/`, port `UI/styles.css` + fonts, env files.~~ Done.
@@ -28,8 +28,8 @@ The marketing website + careers + admin panel for **Elifsi Technologies Private 
 3. **In progress →** Careers: jobs from Firestore, apply form with CV upload to Storage, limits, emails.
 4. ~~Admin panel: dashboard, jobs, applications pipeline, enquiries, articles.~~ Done (see §4a "Admin"). P1 left: CSV export, admins list.
 5. ~~Contact + Evrry forms~~ Built (see §4a "Contact"). Not yet sent for real (it emails contact@elifsi.com.np).
-6. **Next →** SEO (metadata, sitemap, robots, JSON-LD) + Privacy, Terms, 404.
-7. Tests (Vitest, Firebase rules tests on emulator, Playwright).
+6. ~~SEO (metadata, sitemap, robots, JSON-LD) + Privacy, Terms, 404.~~ Built (see §4a "SEO"). Privacy/Terms text is a **draft for the founder to review**.
+7. **Next →** Tests (Vitest, Firebase rules tests on emulator, Playwright). Java 25 is installed, so the emulator can run locally.
 8. Launch on Vercel; Cloudflare DNS; Resend domain verification.
 
 ### Waiting on the user
@@ -66,8 +66,8 @@ Next.js 16 (App Router, TS, React 19) on **Vercel** (region `bom1`) · **Firebas
 - **Styles:** `web/src/styles/globals.css` = `UI/styles.css` minus the `@font-face` block. The only other change is the 4 font tokens in `:root` (`--font`, `--serif`, `--mono`, `--font-mono`), which now point at next/font variables. When the prototype CSS changes, copy it over the same way. `admin.css` is copied but not wired up yet (Phase 4).
 - **Fonts:** `web/src/app/fonts.ts`, `next/font/local`, one call per family *and subset* (Latin + Latin Extended, each with its `unicode-range`), with files in `web/src/fonts/`. Only Plus Jakarta Sans Latin is preloaded, as in the prototype. next/font options must be literal values (no shared constants) or the build fails.
 - **Root layout:** inline motion-flag script in `<head>` (same code as the prototype), `suppressHydrationWarning` on `<html>` because that script changes its class. `data-scroll-behavior="smooth"` is set on `<html>` as Next 16 asks (the CSS uses smooth scrolling).
-- **Assets:** `web/public/assets/` (logo, hero fallback photo). No favicon yet (`/icon` comes in Phase 6).
-- **Config:** `next.config.ts` has basic security headers (`X-Frame-Options: DENY`), `www` → apex and `/evrry` → `/products/evrry` redirects, and Unsplash allowed for `next/image`. CSP comes in Phase 6.
+- **Assets:** `web/public/assets/` (logo, hero fallback photo). Favicon `app/icon.svg` (the logo's three crimson bars), `app/apple-icon.tsx`, share image `app/opengraph-image.tsx` (Phase 6).
+- **Config:** `next.config.ts` has the security headers (CSP from `lib/csp.ts`, HSTS in production, `X-Frame-Options: DENY`; relaxed to same-origin framing on `/__/auth/*`), `www` → apex and `/evrry` → `/products/evrry` redirects, the `/__/auth/*` rewrite, and Unsplash allowed for `next/image`.
 - **Env:** `web/.env.local.example` lists every variable from DEPLOYMENT §4 (`.gitignore` ignores `.env*` except this file).
 - **Tests:** Vitest (`npm test`, config copied from IECHM). Playwright and rules tests come in Phase 7.
 - **Checks:** `cd web && npm run lint && npm test && npm run build`.
@@ -107,6 +107,16 @@ Next.js 16 (App Router, TS, React 19) on **Vercel** (region `bom1`) · **Firebas
 - `RATE_LIMIT_SALT` was generated into `web/.env.local`; Vercel needs its own (`openssl rand -hex 32`). A Firestore **TTL policy on `rateLimits.expiresAt`** must be enabled at launch (console → Firestore → TTL).
 - `sourcePage` = the same-site page the visitor came from (e.g. `/products/evrry`), else `/contact?…`.
 - Fixed a Phase 1 bug: below 960px `.grid-12`'s 11 column gaps (352px) pushed `.col-*` 1px past a 375px screen (contact, articles); `column-gap: 0` there.
+
+### SEO, legal, 404, security headers (Phase 6)
+- **Metadata:** every public page uses `pageMetadata()` (`lib/seo.ts`): title (template `%s — Elifsi Technologies` unless `absoluteTitle`), description clamped to ~160 chars, canonical, Open Graph + Twitter. **Next merges metadata shallowly**, so a page's `openGraph` drops inherited images: the helper always names an image (the page's Unsplash photo at 1200×630, else `/opengraph-image`). URLs use `NEXT_PUBLIC_SITE_URL` (must be `https://elifsi.com.np` in Vercel production).
+- **Structured data** (`lib/structured-data.ts`, `components/seo/JsonLd.tsx`): Organization + WebSite in the `(site)` layout; BreadcrumbList rendered **inside `<Breadcrumbs>`** from the same items; Article on article pages; JobPosting on job pages.
+- **`/sitemap.xml`** (`app/sitemap.ts`, 5-min revalidate): fixed pages, services, audiences, live articles, open jobs. **`/robots.txt`**: disallows `/admin`, `/api/`, `/sign-in`, `/careers/apply`, `/__/`; on non-production Vercel deployments (`VERCEL_ENV`) it disallows everything.
+- **Privacy / Terms** (`/privacy`, `/terms`): text in `lib/data/legal.ts` (Markdown dialect), written from what the site really does (data, processors, retention, the `__session` cookie). **Draft: the founder must review it (ideally with a lawyer) before launch**, and it must be updated whenever data handling changes. Footer links added. The enquiry 24-month / application 12-month deletion is promised there but not automated yet (P1 clean-up job; do it before or soon after launch).
+- **404:** `app/not-found.tsx` (brings its own Header/Footer/MotionRoot, since it renders in the root layout) handles unknown URLs and every `notFound()`.
+- **Admin titles don't leak:** admin pages use `generateMetadata = () => adminMetadata("…")` (`lib/admin/metadata.ts`): non-admins get "Page not found — Elifsi Technologies", so `/admin` is indistinguishable from any 404. Never add a fixed title or title template under `app/admin`.
+- **CSP** (`lib/csp.ts`, unit-tested): scripts `'self' 'unsafe-inline'` + Turnstile + `apis.google.com` (nonces would make every page dynamic); connect to the Firebase Auth/Storage APIs; frames Turnstile + the Firebase auth domain; images self + Unsplash; `object-src 'none'`, `frame-ancestors 'none'`, `form-action 'self'`. Dev adds `'unsafe-eval'`, `ws:`. **When adding a third-party script, API or frame, add it here** or it will be blocked. Checked on a production build: homepage (all photos), contact (Turnstile), sign-in (Firebase + Google popup helper) show no violations.
+- **Vercel Web Analytics** (`@vercel/analytics`) renders only when `process.env.VERCEL` is set.
 
 ### How the prototype's motion and markup were ported (Phase 1)
 - **Split on the server, not in the browser.** `components/motion/text.tsx` renders what `app.js` used to build at runtime: `<SplitHeading>` (headline words, adds `is-split`), `<Idx>` (section index digits), `<Arw>`/`<WithArrow>` (hover-nudged arrows). Use them for every `.display-section`, `.page-title`, `.matrix-title`, hero `h1`, `.idx` and trailing `→`/`›` on `.link-btn`, `.pill-btn`, `.matrix-cta` etc. Plain text arrows won't animate.

@@ -2,8 +2,9 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { formatNepalTime } from "@/lib/admin/application-status";
 import { listArticlesForAdmin } from "@/lib/admin/data";
+import { adminMetadata } from "@/lib/admin/metadata";
 
-export const metadata = { title: "Articles" };
+export const generateMetadata = () => adminMetadata("Articles");
 
 const SOURCE_LABEL = { code: "Built-in", override: "Built-in, edited", stored: "Written here" } as const;
 

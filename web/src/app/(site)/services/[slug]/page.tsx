@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EnquiryCta, FaqSection, PageHeader, SpecSection, StatementSection } from "@/components/sections/PageBlocks";
 import { getService, services } from "@/lib/data/services";
+import { pageMetadata } from "@/lib/seo";
 
 export const dynamicParams = false;
 
@@ -11,7 +12,9 @@ export function generateStaticParams() {
 
 export async function generateMetadata(props: PageProps<"/services/[slug]">): Promise<Metadata> {
   const service = getService((await props.params).slug);
-  return service ? { title: service.metaTitle, description: service.lead } : {};
+  return service
+    ? pageMetadata({ title: service.metaTitle, description: service.lead, path: `/services/${service.slug}`, photo: service.photo })
+    : {};
 }
 
 export default async function ServicePage(props: PageProps<"/services/[slug]">) {

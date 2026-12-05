@@ -3,12 +3,14 @@ import Link from "next/link";
 import { Annotation, EnquiryCta, PageHeader, RuledList } from "@/components/sections/PageBlocks";
 import { audiences } from "@/lib/data/audiences";
 import { services } from "@/lib/data/services";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Services",
   description:
     "Elifsi covers the five disciplines a modern software product needs—from first system architecture and UI/UX to AI integration, launch SEO, and ongoing production maintenance.",
-};
+  path: "/services",
+});
 
 export default function ServicesPage() {
   return (

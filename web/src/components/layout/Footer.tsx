@@ -72,6 +72,8 @@ export function Footer() {
           <div className="footer-legal">
             <span>{siteConfig.location}</span>
             <a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a>
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/terms">Terms</Link>
           </div>
         </div>
       </div>

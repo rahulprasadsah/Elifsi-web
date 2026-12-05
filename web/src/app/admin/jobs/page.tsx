@@ -2,8 +2,9 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { formatNepalTime } from "@/lib/admin/application-status";
 import { listAllJobs } from "@/lib/admin/data";
+import { adminMetadata } from "@/lib/admin/metadata";
 
-export const metadata = { title: "Job openings" };
+export const generateMetadata = () => adminMetadata("Job openings");
 
 const STATUS_PILL = { open: "pill pill-accent", draft: "pill", closed: "pill pill-warn" } as const;
 

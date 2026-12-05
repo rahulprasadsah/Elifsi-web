@@ -41,7 +41,4 @@ export function jobPostingJsonLd(job: Job, now = new Date()) {
   };
 }
 
-/** JSON for a <script type="application/ld+json">, safe against "</script>" in the text. */
-export function jsonLdString(data: unknown): string {
-  return JSON.stringify(data).replace(/</g, "\\u003c");
-}
+export { jsonLdString } from "@/lib/structured-data";

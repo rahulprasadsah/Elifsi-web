@@ -1,9 +1,13 @@
 import type { NextConfig } from "next";
+import { contentSecurityPolicy } from "./src/lib/csp";
 
-// Baseline security headers sent with every response.
-// The full Content-Security-Policy is added in Phase 6, once Firebase,
-// Turnstile and Unsplash origins are all known (TECHNICAL-DESIGN §7).
+const dev = process.env.NODE_ENV !== "production";
+
+// Security headers sent with every response (TECHNICAL-DESIGN §7).
 const securityHeaders = [
+  { key: "Content-Security-Policy", value: contentSecurityPolicy({ dev, authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "elifsi-np.firebaseapp.com" }) },
+  // HTTPS only for two years (production; no preload commitment).
+  ...(dev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }]),
   // Stop browsers from guessing a file's type.
   { key: "X-Content-Type-Options", value: "nosniff" },
   // No site may show these pages in a frame (blocks clickjacking).
@@ -31,7 +35,13 @@ const nextConfig: NextConfig = {
       { source: "/:path((?!__/auth/).*)", headers: securityHeaders },
       {
         source: "/__/auth/:path*",
-        headers: securityHeaders.map((h) => (h.key === "X-Frame-Options" ? { ...h, value: "SAMEORIGIN" } : h)),
+        headers: securityHeaders.map((h) =>
+          h.key === "X-Frame-Options"
+            ? { ...h, value: "SAMEORIGIN" }
+            : h.key === "Content-Security-Policy"
+              ? { ...h, value: h.value.replace("frame-ancestors 'none'", "frame-ancestors 'self'") }
+              : h,
+        ),
       },
     ];
   },

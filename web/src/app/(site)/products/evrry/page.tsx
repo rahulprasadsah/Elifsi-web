@@ -3,13 +3,13 @@ import Link from "next/link";
 import { SplitHeading, WithArrow, Idx } from "@/components/motion/text";
 import { EvrryChat, type ChatMessage } from "@/components/sections/EvrryChat";
 import { Annotation, Breadcrumbs } from "@/components/sections/PageBlocks";
+import { pageMetadata } from "@/lib/seo";
 
 const lead =
   "Evrry is an AI-first super app built by Elifsi. Its AI concierge turns “something spicy for two, under Rs 1,000” into a ready cart from the right restaurant or store, starting with food and grocery delivery, with chat, calls and simple payments built in.";
 
 export const metadata: Metadata = {
-  title: { absolute: "Evrry — AI Concierge Super App by Elifsi Technologies" },
-  description: lead,
+  ...pageMetadata({ title: "Evrry — AI Concierge Super App by Elifsi Technologies", absoluteTitle: true, description: lead, path: "/products/evrry" }),
 };
 
 const chat: ChatMessage[] = [

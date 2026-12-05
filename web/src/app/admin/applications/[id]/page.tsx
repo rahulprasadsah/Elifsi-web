@@ -4,8 +4,9 @@ import { ApplicationStatusForm, NotesForm } from "@/components/admin/StatusForms
 import { requireAdmin } from "@/lib/auth";
 import { STATUS_LABELS, formatNepalTime } from "@/lib/admin/application-status";
 import { getApplication } from "@/lib/admin/data";
+import { adminMetadata } from "@/lib/admin/metadata";
 
-export const metadata = { title: "Application" };
+export const generateMetadata = () => adminMetadata("Application");
 
 function fileSize(bytes: number) {
   return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { ArticleEditor } from "@/components/admin/ArticleEditor";
 import { requireAdmin } from "@/lib/auth";
+import { adminMetadata } from "@/lib/admin/metadata";
 
-export const metadata = { title: "New article" };
+export const generateMetadata = () => adminMetadata("New article");
 
 export default async function NewArticle() {
   await requireAdmin();

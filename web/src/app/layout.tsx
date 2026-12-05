@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { fontVariables } from "./fonts";
 import { siteConfig } from "@/lib/site-config";
 import "@/styles/globals.css";
@@ -21,7 +22,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: MOTION_FLAG }} />
         <link rel="preconnect" href="https://images.unsplash.com" />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        {/* Cookie-free page-view counts (docs/PRD.md §5.6). Only on Vercel, where its script exists. */}
+        {process.env.VERCEL ? <Analytics /> : null}
+      </body>
     </html>
   );
 }

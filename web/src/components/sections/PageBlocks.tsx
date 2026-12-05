@@ -4,6 +4,8 @@ import { Idx, SplitHeading, WithArrow } from "@/components/motion/text";
 import { Photo } from "@/components/ui/Photo";
 import type { FaqBlock, PageCta, SpecBlock } from "@/lib/data/page-blocks";
 import { siteConfig } from "@/lib/site-config";
+import { breadcrumbLd } from "@/lib/structured-data";
+import { JsonLd } from "@/components/seo/JsonLd";
 
 // Building blocks for the inner pages (services, audiences, process, company…),
 // matching the prototype's markup class for class.
@@ -16,6 +18,8 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
   const all: Crumb[] = [{ href: "/", label: "Home" }, ...items];
   return (
     <div className="breadcrumbs">
+      {/* Breadcrumb structured data, built from the same items as the visible trail. */}
+      <JsonLd data={breadcrumbLd(all)} />
       {all.map((c, i) => (
         <Fragment key={i}>
           {i > 0 ? <span>/</span> : null}

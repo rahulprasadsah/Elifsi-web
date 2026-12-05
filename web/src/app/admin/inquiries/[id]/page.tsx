@@ -5,8 +5,9 @@ import { requireAdmin } from "@/lib/auth";
 import { formatNepalTime } from "@/lib/admin/application-status";
 import { getInquiry } from "@/lib/admin/data";
 import { INQUIRY_STATUS_LABELS, enquiryTypeLabel, replyMailto } from "@/lib/admin/inquiry-status";
+import { adminMetadata } from "@/lib/admin/metadata";
 
-export const metadata = { title: "Enquiry" };
+export const generateMetadata = () => adminMetadata("Enquiry");
 
 export default async function AdminInquiry(props: PageProps<"/admin/inquiries/[id]">) {
   await requireAdmin();

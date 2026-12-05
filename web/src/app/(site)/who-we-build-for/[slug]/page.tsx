@@ -12,6 +12,7 @@ import {
 } from "@/components/sections/PageBlocks";
 import { audiences, getAudience } from "@/lib/data/audiences";
 import { getService } from "@/lib/data/services";
+import { pageMetadata } from "@/lib/seo";
 
 export const dynamicParams = false;
 
@@ -21,7 +22,9 @@ export function generateStaticParams() {
 
 export async function generateMetadata(props: PageProps<"/who-we-build-for/[slug]">): Promise<Metadata> {
   const audience = getAudience((await props.params).slug);
-  return audience ? { title: audience.metaTitle, description: audience.lead } : {};
+  return audience
+    ? pageMetadata({ title: audience.metaTitle, description: audience.lead, path: `/who-we-build-for/${audience.slug}`, photo: audience.photo })
+    : {};
 }
 
 export default async function AudiencePage(props: PageProps<"/who-we-build-for/[slug]">) {

@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { SplitHeading } from "@/components/motion/text";
 import { Annotation, EnquiryCta, PageHeader } from "@/components/sections/PageBlocks";
 import { siteConfig } from "@/lib/site-config";
+import { pageMetadata } from "@/lib/seo";
 
 const lead =
   "Elifsi Technologies Private Limited designs, engineers, launches, and maintains digital products, AI systems, automation, and custom software for individuals, startups, businesses, agencies, governments, institutions, and enterprises worldwide—built by dedicated full-stack developers hired in-house.";
 
-export const metadata: Metadata = { title: "Company", description: lead };
+export const metadata: Metadata = pageMetadata({ title: "Company", description: lead, path: "/company", photo: "1497366811353-6870744d04b2" });
 
 const beliefs = [
   {

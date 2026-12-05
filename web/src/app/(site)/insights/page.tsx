@@ -3,11 +3,12 @@ import Link from "next/link";
 import { WithArrow } from "@/components/motion/text";
 import { EnquiryCta, PageHeader } from "@/components/sections/PageBlocks";
 import { getArticles } from "@/lib/cms/articles";
+import { pageMetadata } from "@/lib/seo";
 
 const lead =
   "Practical technical notes on full-stack architecture, permission-safe AI systems, workflow automation, and shipping fast, search-ready web applications.";
 
-export const metadata: Metadata = { title: "Engineering Notes & Insights", description: lead };
+export const metadata: Metadata = pageMetadata({ title: "Engineering Notes & Insights", description: lead, path: "/insights" });
 
 // Code articles + published Firestore articles: rebuilt every 5 minutes and on admin saves.
 export const revalidate = 300;
