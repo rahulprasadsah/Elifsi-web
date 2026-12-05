@@ -88,6 +88,8 @@ These override or extend the code-written articles in `src/lib/data/articles`. A
 | `publishedAt`, `createdAt`, `updatedAt` | timestamp | |
 | `updatedBy` | string (uid) | |
 
+**Display fields used by the code articles** (`web/src/lib/data/articles.ts`), to add here when the article editor is built in Phase 4, or leave to the page's defaults: `lead`, `metaTitle`, `takeawayLabel`, `inlineCta {label, stage}`, `closingCta {label, stage}`, `photo`.
+
 ### `rateLimits/{key}`
 **Server only. No client access.** `key` is e.g. `apply:{uid}` or `contact:{ipHash}`.
 

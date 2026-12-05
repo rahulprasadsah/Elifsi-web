@@ -6,13 +6,18 @@
 
 | Environment | URL | Firebase project | Vercel environment |
 |---|---|---|---|
-| Local | `http://localhost:3000` | **Emulators** for tests; `elifsi-dev` for manual work | n/a |
-| Preview | `elifsi-web-git-<branch>.vercel.app` + a fixed alias `preview.elifsi.com.np` | `elifsi-dev` | Preview |
-| Production | `https://elifsi.com.np` (`www` redirects to it) | `elifsi-prod` | Production |
+| Local | `http://localhost:3000` | **Emulators** for automated tests; `elifsi-np` for manual work | n/a |
+| Preview | `elifsi-web-git-<branch>.vercel.app` + a fixed alias `preview.elifsi.com.np` | `elifsi-np` | Preview |
+| Production | `https://elifsi.com.np` (`www` redirects to it) | `elifsi-np` | Production |
 
-Two Firebase projects keep test applications and fake admins out of real data. Preview deployments get a fixed `preview.elifsi.com.np` alias because Firebase's list of allowed sign-in domains doesn't accept wildcards like `*.vercel.app`.
+**Decision (2026-12-05): one Firebase project, `elifsi-np`, for development and production.** It is simpler to run, at the cost of test data living next to real data. To keep that safe:
+- Automated tests (Vitest integration, rules tests, Playwright) run against the **Firebase Emulator**, never `elifsi-np`.
+- Manual test accounts and test applications/enquiries are deleted before launch (checklist §7), and test admin claims are revoked.
+- Preview deployments use the same project, so anything submitted on a preview is real data.
 
-## 2. Firebase setup (once per project: `elifsi-dev`, `elifsi-prod`)
+Preview deployments get a fixed `preview.elifsi.com.np` alias because Firebase's list of allowed sign-in domains doesn't accept wildcards like `*.vercel.app`.
+
+## 2. Firebase setup (project `elifsi-np`)
 
 1. **Create the project** in the Firebase console and switch it to the **Blaze** plan. Then set a **budget alert** in Google Cloud Billing (e.g. US$5/month) so any unexpected cost is noticed early.
 2. **Firestore:** create the database in **`asia-south1` (Mumbai)**, the closest region to Nepal. ⚠️ The location can't be changed later.
@@ -24,13 +29,13 @@ Two Firebase projects keep test applications and fake admins out of real data. P
 8. **Project settings → Service accounts → Generate new private key.** This downloads a JSON file. ⚠️ It's a secret. Never commit it or paste it into chat. Put its three values into Vercel (§4) and your own `.env.local`, then delete the file.
 9. **Deploy rules and indexes** from `web/`: `npx firebase deploy --only firestore:rules,firestore:indexes,storage --project <id>`.
 10. **Firestore TTL:** enable a TTL policy on `rateLimits.expiresAt`.
-11. **Backups (P1):** turn on scheduled Firestore backups (daily, keep 7 days) on `elifsi-prod`.
+11. **Backups (P1):** turn on scheduled Firestore backups (daily, keep 7 days) on `elifsi-np`.
 
 ### Grant the first admin
 After `contact@elifsi.com.np` has signed in to the site once:
 
 ```bash
-cd web && node scripts/set-admin.mjs contact@elifsi.com.np --project elifsi-prod
+cd web && node scripts/set-admin.mjs contact@elifsi.com.np --project elifsi-np
 ```
 
 Sign out and back in to pick up the new claim. To revoke, add `--revoke`.
@@ -52,7 +57,7 @@ Set in **Vercel → Project → Settings → Environment Variables**, with separ
 | `NEXT_PUBLIC_SITE_URL` | public | `https://elifsi.com.np` |
 | `NEXT_PUBLIC_FIREBASE_API_KEY` | public | Firebase web app config |
 | `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | public | `elifsi.com.np` in prod (see TECHNICAL-DESIGN §4.8); `<project>.firebaseapp.com` elsewhere |
-| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | public | `elifsi-prod` |
+| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | public | `elifsi-np` |
 | `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | public | from web app config |
 | `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | public | from web app config |
 | `NEXT_PUBLIC_FIREBASE_APP_ID` | public | from web app config |
@@ -82,11 +87,11 @@ Keep Vercel records on **DNS only**. Vercel issues the HTTPS certificate itself,
 
 ## 6. Release process
 
-1. Work on a branch, then open a pull request. Vercel builds a **Preview** on `elifsi-dev`.
+1. Work on a branch, then open a pull request. Vercel builds a **Preview** on `elifsi-np`.
 2. `npm run test:all` passes: lint, then unit and integration tests, then rule tests, then build, then end-to-end tests.
 3. Review the preview on desktop and phone.
 4. Merge to `main`. Vercel deploys to **Production** automatically.
-5. If Firestore or Storage rules or indexes changed, deploy them to `elifsi-prod` **before** merging.
+5. If Firestore or Storage rules or indexes changed, deploy them to `elifsi-np` **before** merging.
 6. Rollback: Vercel → Deployments → "Promote" the previous deployment (instant).
 
 ## 7. Launch checklist
@@ -95,7 +100,8 @@ Keep Vercel records on **DNS only**. Vercel issues the HTTPS certificate itself,
 - [ ] All P0 items in PRD §5 work on the Preview URL
 - [ ] `npm run test:all` green; rule tests cover every collection and Storage path
 - [ ] Production Firebase: rules, indexes and TTL deployed; Blaze plus a budget alert set
-- [ ] First admin granted on `elifsi-prod`
+- [ ] Test accounts, test applications, test enquiries and test CVs deleted from `elifsi-np`; test admin claims revoked
+- [ ] First admin granted on `elifsi-np`
 - [ ] Three seed jobs imported as **draft**; open the real ones
 - [ ] Privacy Policy and Terms reviewed by Elifsi
 - [ ] Resend domain **Verified**; Turnstile keys set for the production domains

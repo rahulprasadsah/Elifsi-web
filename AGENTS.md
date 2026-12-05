@@ -8,7 +8,7 @@ Read this first. It replaces the long design conversation (Nov–Dec 2026) that 
 
 The marketing website + careers + admin panel for **Elifsi Technologies Private Limited** (Janakpur, Nepal): a software engineering company building web/mobile apps, AI systems, automation, dedicated squads and maintenance for individuals, startups, SMBs, agencies, enterprises and governments. It also presents Elifsi's own product, **Evrry** (an AI-concierge super app).
 
-- **Domain:** `https://elifsi.com.np` (`www` redirects to it). Contact: `contact@elifsi.com.np`.
+- **Domain:** `https://elifsi.com.np` (`www` redirects to it). Contact: `contact@elifsi.com.np`; careers: `careers@elifsi.com.np`.
 - **Tagline:** "Building Software. Creating Possibilities." Hero headline: "Engineering software that scales with you."
 - **Owner/user:** the founder (writes in short, informal English; prefers plain explanations, one decision at a time, and seeing changes verified in the browser).
 
@@ -22,9 +22,9 @@ The marketing website + careers + admin panel for **Elifsi Technologies Private 
 | Git | On `master`; Phases 0 and 1 committed, not pushed. `apiand.txt` in the root is the user's: don't commit it. |
 
 ### Next steps (from `docs/PRD.md` §9; ≈12–16 working days total)
-0. ~~Setup: Next.js 16 app in `web/`, port `UI/styles.css` + fonts, env files.~~ Done. (Firebase dev project moves to Phase 2.)
+0. ~~Setup: Next.js 16 app in `web/`, port `UI/styles.css` + fonts, env files.~~ Done.
 1. ~~Rebuild the 26 public pages as routes/components.~~ Done (job detail pages `/careers/[slug]` come with Phase 3).
-2. Firebase Auth (email/password + Google) with server session cookies.
+2. **Next →** Firebase Auth (email/password + Google) with server session cookies (TECHNICAL-DESIGN §4). Hooks already waiting for it: the "Sign In" link in `components/layout/Header.tsx` (desktop + mobile drawer) becomes the account menu; `components/forms/SignInForm.tsx` gets the real sign-in/sign-up/Google calls, the "check your email" state and the safe `?redirect=`; `/careers/apply` gets `requireUser()` and the real email instead of "your account"; `/sign-in` and `/careers/apply` become dynamic. Also: `/__/auth/*` rewrite (§4.8), `proxy.ts` only for headers, `firebase-admin` behind `server-only`.
 3. Careers: jobs from Firestore, apply form with CV upload to Storage, limits, emails.
 4. Admin panel: dashboard, jobs, applications pipeline, enquiries, articles.
 5. Contact + Evrry forms: Firestore + Resend email + Turnstile.
@@ -33,9 +33,8 @@ The marketing website + careers + admin panel for **Elifsi Technologies Private 
 8. Launch on Vercel; Cloudflare DNS; Resend domain verification.
 
 ### Waiting on the user
-- Firebase **dev** project web config (safe to paste in chat).
-- Service-account key: the user puts it into `web/.env.local` / Vercel themselves. **Never ask for it in chat, never commit it.**
-- Confirm the careers email (`careers@elifsi.com` on /contact).
+- ~~Firebase web config~~ received: project **`elifsi-np`**, saved in `web/.env.local` (gitignored). **Decision: one project for dev and production** (docs/DEPLOYMENT.md §1); automated tests use the emulator, test data gets deleted before launch. Firebase Analytics (`measurementId`) is deliberately not used: it sets cookies; we use cookie-free Vercel Analytics.
+- Before Phase 2 can be tested end to end, the user does in the Firebase console: enable **Email/Password** and **Google** sign-in; create Firestore in **`asia-south1`**; generate a service-account key and copy `project_id`, `client_email`, `private_key` into `FIREBASE_ADMIN_*` in `web/.env.local`, then delete the file. **Never ask for the key in chat, never commit it.** Code can be written before this; check whether `FIREBASE_ADMIN_*` are filled before trying a real sign-in.
 - Confirm PRD §8 assumptions. The defaults if silent: Firestore region `asia-south1` (Mumbai, permanent); first admin `contact@elifsi.com.np`; sign-in required to apply; retention 12 months (applications) / 24 months (enquiries); Blaze plan treated as enabled.
 
 ## 3. Where things are
@@ -61,12 +60,12 @@ web/                    The Next.js app (see §4a)
 
 Next.js 16 (App Router, TS, React 19) on **Vercel** (region `bom1`) · **Firebase** Auth + Firestore + Storage (Blaze) · firebase-admin on the server · **Resend** email · **Cloudflare Turnstile** · **Cloudflare DNS** (Vercel records set to *DNS only*) · Vercel Web Analytics · existing `UI/styles.css` as global CSS (no Tailwind) · fonts via `next/font/local` from `UI/assets/fonts`. Details in `docs/TECHNICAL-DESIGN.md`.
 
-## 4a. The Next.js app (`web/`): how Phase 0 set it up
+## 4a. The Next.js app (`web/`): how it's set up
 
 - **Versions:** `next` **16.5.0** (pinned), React 19.3. IECHM is on 16.3.4, but 16.0–16.4.4 has critical security advisories, so don't downgrade to match it. Read `web/node_modules/next/dist/docs/` before writing framework code (`web/AGENTS.md`, written by `next dev`, says the same).
 - **Styles:** `web/src/styles/globals.css` = `UI/styles.css` minus the `@font-face` block. The only other change is the 4 font tokens in `:root` (`--font`, `--serif`, `--mono`, `--font-mono`), which now point at next/font variables. When the prototype CSS changes, copy it over the same way. `admin.css` is copied but not wired up yet (Phase 4).
 - **Fonts:** `web/src/app/fonts.ts`, `next/font/local`, one call per family *and subset* (Latin + Latin Extended, each with its `unicode-range`), with files in `web/src/fonts/`. Only Plus Jakarta Sans Latin is preloaded, as in the prototype. next/font options must be literal values (no shared constants) or the build fails.
-- **Root layout:** inline motion-flag script in `<head>` (same code as the prototype), `suppressHydrationWarning` on `<html>` because that script changes its class. Until Phase 1 ports the motion code, `html.motion` hides reveal targets for 3 s and then the fallback removes it. That's expected.
+- **Root layout:** inline motion-flag script in `<head>` (same code as the prototype), `suppressHydrationWarning` on `<html>` because that script changes its class. `data-scroll-behavior="smooth"` is set on `<html>` as Next 16 asks (the CSS uses smooth scrolling).
 - **Assets:** `web/public/assets/` (logo, hero fallback photo). No favicon yet (`/icon` comes in Phase 6).
 - **Config:** `next.config.ts` has basic security headers (`X-Frame-Options: DENY`), `www` → apex and `/evrry` → `/products/evrry` redirects, and Unsplash allowed for `next/image`. CSP comes in Phase 6.
 - **Env:** `web/.env.local.example` lists every variable from DEPLOYMENT §4 (`.gitignore` ignores `.env*` except this file).
@@ -79,7 +78,7 @@ Next.js 16 (App Router, TS, React 19) on **Vercel** (region `bom1`) · **Firebas
 - **`components/motion/MotionRoot.tsx`** (in the `(site)` layout) starts once and watches `<main>` with a MutationObserver, so pages reached by in-app navigation (whose DOM can arrive after the URL changes) and late client-rendered content get revealed too. Its `MOTION_SPLIT/SINGLE/GROUP` lists must match the pre-hide selectors in `globals.css`. It only adds/removes classes; it never changes the DOM structure.
 - **Interactive pieces are client components:** `layout/Header.tsx` (dropdowns, drawer, scrolled state; the account menu comes in Phase 2), `sections/HeroVisual.tsx` (diagram boot/pause + scroll scale), `sections/IndexStrip.tsx` (count-ups), `sections/StepRail.tsx` (scroll progress line). The diagram SVG itself is the server component `sections/HeroSchematic.tsx`.
 - **Photos:** `components/ui/Photo.tsx` hot-links Unsplash with the same 800/1600/2400 `srcset` as the prototype (plain `<img>`, not `next/image`). The logo uses `next/image`.
-- **Content:** `lib/data/navigation.ts` (header + footer links), `lib/data/home.ts`, `lib/data/articles.ts` (the 4 code articles, summaries only so far), `lib/data/services.ts` and `lib/data/audiences.ts` (extracted from the prototype HTML with a script, so the text matches word for word; edit them directly from now on).
+- **Content:** `lib/data/navigation.ts` (header + footer links), `lib/data/home.ts`, `lib/data/articles.ts` (the 4 code articles, full text), `lib/data/services.ts` and `lib/data/audiences.ts` (extracted from the prototype HTML with a script, so the text matches word for word; edit them directly from now on).
 - **Inner-page blocks:** `components/sections/PageBlocks.tsx` has `PageHeader` (with a photo it renders the prototype's two-column `.has-illo.has-photo` layout, whose CSS was copied from `illustrations.css` into `globals.css`), `SpecSection`, `StatementSection`, `RuledList`, `FaqSection`, `EnquiryCta`, `Breadcrumbs`, `Annotation`. Reuse them for process, company, Evrry, etc.
 - **Articles:** `lib/data/articles.ts` follows the Firestore `articles` model (`keyTakeaways`, `bodyMd`, `readMinutes`…) plus optional display fields (`lead`, `photo`, `takeawayLabel`, `inlineCta`, `closingCta`, `metaTitle`). Bodies are Markdown in a small dialect (`lib/markdown.ts`, unit-tested; `> text` is the crimson callout) rendered by `components/sections/ArticleBody.tsx` without raw HTML. When the admin article editor is built (Phase 4), add those optional fields to the Firestore model or fall back to the defaults the page already uses.
 - **Forms and placeholders (to replace in later phases):**
@@ -88,7 +87,7 @@ Next.js 16 (App Router, TS, React 19) on **Vercel** (region `bom1`) · **Firebas
   - `/careers/apply` + `components/forms/ApplyForm.tsx`: `?job=<slug>` fills role and area. No sign-in gate yet and "Signed in as your account" is placeholder text (Phase 2). Phase 3 adds the PRD fields (phone, CV, Turnstile). Submitting says applications aren't connected yet.
   - `lib/cms/jobs.ts` `getOpenJobs()` returns the 3 seed roles from `lib/data/jobs-seed.ts` as if open. **Phase 3 must replace it with the Firestore query**; the seeds get imported as drafts.
   - `EnquiryCta` takes an optional `cta.href` (Careers points it at `/careers/apply`).
-- The Contact page lists `careers@elifsi.com` (copied from the prototype; a different domain from `contact@elifsi.com.np`). Waiting on the user to confirm the right address.
+- Careers email is `careers@elifsi.com.np` (`siteConfig.careersEmail`; the prototype's `careers@elifsi.com` was wrong).
 - `lib/data/process.ts` holds the 8 steps for both `/process` and the homepage rail. `components/sections/EvrryChat.tsx` is the state-driven port of `initEvrryChat`.
 - Page titles use the template `%s — Elifsi Technologies`, as in the prototype; pages whose prototype title differs (Evrry, Insights, articles) set it exactly with `title: { absolute }`. Pages have no meta descriptions in the prototype, so the intro paragraph is used until Phase 6.
 - **Testing motion:** in dev, React StrictMode runs effects twice (expected), and editing a file mid-test triggers Fast Refresh, which can leave reveals half-done. Reload before measuring. A hidden pane throttles everything, and the prototype misbehaves there too, so show the pane and scroll slowly (≈700 ms per step) before judging. In a throttled pane the dev build can take over 3 s to start, so the fallback turns motion off. Test motion on a production build: `npm run build`, then the `elifsi-web-prod` preview (port 3001).
@@ -123,8 +122,8 @@ AI-first super app. An AI concierge takes "what you want + budget", asks prefere
 
 ## 7. Working conventions
 
-- **Verify in the browser** (preview server `elifsi-ui`) at ~1310–1440px desktop and 375px phone, and check for no horizontal scroll and no console errors before saying something is done. The preview pane is often hidden, which throttles timers and animations. To inspect final states, inject `*{transition-duration:0s!important;transition-delay:0s!important}` and read computed styles rather than trusting a mid-animation screenshot. Use `?v=N` on URLs to bust the cache.
-- When changing a shared header, footer or nav, update **all 26 public pages** (the admin page has its own layout) and check every file afterwards.
+- **Verify in the browser** (`elifsi-web` for the Next.js app, `elifsi-ui` for the prototype to compare against) at ~1310–1440px desktop and 375px phone, and check for no horizontal scroll and no console errors before saying something is done. The preview pane is often hidden, which throttles timers and animations. To inspect final states, inject `*{transition-duration:0s!important;transition-delay:0s!important}` and read computed styles rather than trusting a mid-animation screenshot. Use `?v=N` on URLs to bust the cache.
+- In `web/`, header, footer and nav are single components (`components/layout/`), with links in `lib/data/navigation.ts`. In the old prototype they're copied into all 26 HTML files, so a prototype change must be made in every file.
 - After a scripted edit, check that it didn't hit unintended matches. (A global `sed` once stripped the numbers from the audience-tile labels by mistake.)
 - The scratchpad (`/tmp/claude-…`) gets wiped. Never keep the only copy of anything there. Back up to git.
 - Commits/pushes only when the user asks.

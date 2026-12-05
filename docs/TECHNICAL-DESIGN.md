@@ -25,7 +25,7 @@ This explains *how* v1 is built. The architecture follows the working IECHM site
 
 ## 2. Repository layout
 
-The repo root is `/home/rahul/codes/Elifsi web` (git to be initialised). The static prototype stays in `UI/` as the visual reference until launch, then gets archived.
+The repo root is `/home/rahul/codes/Elifsi web` (git, branch `master`). The static prototype stays in `UI/` as the visual reference until launch, then gets archived.
 
 ```
 docs/                      These documents
@@ -40,19 +40,22 @@ web/                       The Next.js app (deployed to Vercel)
     components/
       layout/              Header (desktop nav + dropdowns + mobile drawer), Footer, AccountMenu
       motion/              Client components ported from UI/app.js (see §6)
-      sections/            Page sections: HeroSchematic, DisciplinesGrid, AudienceBento, MethodRail, EvrryPhone…
+      sections/            HeroSchematic, HeroVisual, IndexStrip, StepRail, EvrryChat, ArticleBody, PageBlocks (shared inner-page blocks)
       forms/               ContactForm, ApplyForm, SignInForm (client components)
       admin/               Tables, editors, status badges
+      ui/                  Photo (Unsplash srcset image)
     lib/
       firebase/client.ts   Browser SDK init (public config)
       firebase/admin.ts    Admin SDK init (server only, `import "server-only"`)
       auth.ts              getCurrentUser(), requireUser(), requireAdmin()
-      data/                Code-written content: services, audiences, process, company, articles (defaults)
+      data/                Code-written content: navigation, home, services, audiences, process, articles, contact (enquiry types), jobs-seed
       cms/                 Merge code content with Firestore rows (articles, jobs)
       email/               Resend client + templates
       limits.ts            Rate limiting (Firestore counters)
       turnstile.ts         Server-side token verification
       validation.ts        Zod schemas shared by forms and API
+      markdown.ts          Article Markdown dialect → blocks (no raw HTML)
+      redirect.ts          safeRedirectPath()
       seo.ts, site-config.ts, structured-data.tsx
     styles/                globals.css (= UI/styles.css), admin.css
   firestore.rules, storage.rules, firestore.indexes.json, firebase.json
@@ -77,7 +80,7 @@ web/                       The Next.js app (deployed to Vercel)
 4. Server components and route handlers call `getCurrentUser()`, which runs `verifySessionCookie(cookie, true)` and returns `{ uid, email, admin }`. `requireUser()` redirects to `/sign-in?redirect=<path>`. `requireAdmin()` triggers `notFound()` for non-admins, so the admin area's existence isn't revealed.
 5. **Sign out:** `DELETE /api/auth/session` clears the cookie and calls `revokeRefreshTokens(uid)`, then the client calls `signOut()`.
 6. **Admin role:** a Firebase **custom claim** `admin: true`, set with `scripts/set-admin.mjs <email>` (service-account credentials, run locally). Security rules check `request.auth.token.admin == true`.
-7. **Redirect safety:** the `redirect` parameter only allows same-site relative paths, as in IECHM's `safeRedirectPath`. That function is already in `UI/app.js`.
+7. **Redirect safety:** the `redirect` parameter only allows same-site relative paths: `safeRedirectPath()` in `src/lib/redirect.ts` (from IECHM, also rejecting backslashes and control characters; unit-tested).
 8. **Google sign-in on Safari and other browsers that block third-party storage:** set `authDomain` to `elifsi.com.np` and proxy `/__/auth/*` to `<project>.firebaseapp.com/__/auth/*` with a Next.js rewrite. This is Firebase's documented fix, so the sign-in popup stays first-party.
 
 ## 5. Key request flows
@@ -112,10 +115,10 @@ Admin pages use **Server Actions**. Each action calls `requireAdmin()` first, va
 
 | Prototype piece | Becomes |
 |---|---|
-| `UI/styles.css` | `src/styles/globals.css`, unchanged apart from removing the `@font-face` block (replaced by `next/font/local`) |
+| `UI/styles.css` | `src/styles/globals.css`: the `@font-face` block removed (replaced by `next/font/local`), font tokens pointed at next/font variables, plus a few rules marked "Next.js port" (see AGENTS.md §4a) |
 | `illustrations.css` / `illustrations.js` | Not ported. Header photos replaced the drawn diagrams, as decided. Kept in `UI/` for reference. |
 | `<head>` motion flag script | Inline `<script>` in the root layout (must run before paint, as now) |
-| `initMotion` (reveals, split headings, index digits) | `components/motion/Reveal.tsx` + `SplitHeading.tsx` (client), using the same CSS classes |
+| `initMotion` (reveals, split headings, index digits), `initArrowNudges` | Splitting is server-rendered by `components/motion/text.tsx` (`SplitHeading`, `Idx`, `WithArrow`); `components/motion/MotionRoot.tsx` (client) runs the reveals, using the same CSS classes |
 | Hero schematic, step rail, index readout, magnetic CTAs, arrow nudges, Evrry chat | One client component each, same logic and timings |
 | Header dropdowns, mobile drawer, account menu | `components/layout/Header.tsx` (client), with the account state from the server |
 | `loadData()` / `localStorage` (articles, jobs, applications, inquiries, session) | **Removed.** Replaced by Firestore and Firebase Auth. |

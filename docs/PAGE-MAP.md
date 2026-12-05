@@ -38,7 +38,7 @@ The prototype's `.html` addresses were never public, so no redirects are needed 
 | `company.html` | `/company` | Code | Static | |
 | `careers.html` | `/careers` | CMS (`jobs`) | Static + revalidate | Open jobs, or "Register your interest" when none are open |
 | (new) | `/careers/[slug]` | CMS (`jobs`) | Static + revalidate | Job detail + JobPosting JSON-LD |
-| `careers-apply.html` | `/careers/apply` | Form → `applications` | Dynamic, sign-in required | `?job=<slug>`; CV upload added |
+| `careers-apply.html` | `/careers/apply` | Form → `applications` | Dynamic, sign-in required | `?job=<slug>` (replaces the prototype's `?role=`); CV upload added |
 | `contact.html` | `/contact` | Form → `inquiries` | Static page, form posts to `/api/contact` | `?stage=` pre-selects the type |
 | `sign-in.html` | `/sign-in` | Firebase Auth | Dynamic | `?redirect=` supported; demo buttons removed |
 | (new) | `/privacy` | Code | Static | Required before launch |
@@ -67,6 +67,10 @@ The prototype's `.html` addresses were never public, so no redirects are needed 
 | `/__/auth/*` | rewrite | n/a | Proxy to Firebase Auth handler (Google sign-in on Safari) |
 
 Admin create/update/delete runs through **Server Actions** inside the admin pages, not public API routes.
+
+## Status
+
+All 26 public routes above exist in `web/` (Phase 1). Not built yet: `/careers/[slug]` (Phase 3), `/privacy`, `/terms`, branded `not-found` (Phase 6), admin routes (Phase 4), API routes (Phases 2, 3, 5).
 
 ## Navigation (unchanged from the UI)
 

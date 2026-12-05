@@ -25,7 +25,7 @@ export default function ContactPage() {
               </div>
               <div>
                 <div className="mono-label">Engineering Careers</div>
-                <p style={{ margin: "6px 0 0", fontWeight: 500 }}>careers@elifsi.com</p>
+                <p style={{ margin: "6px 0 0", fontWeight: 500 }}>{siteConfig.careersEmail}</p>
               </div>
               <div>
                 <div className="mono-label">Headquarters</div>
