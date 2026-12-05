@@ -7,7 +7,7 @@
 | Environment | URL | Firebase project | Vercel environment |
 |---|---|---|---|
 | Local | `http://localhost:3000` | **Emulators** for automated tests; `elifsi-np` for manual work | n/a |
-| Preview | `elifsi-web-git-<branch>.vercel.app` + a fixed alias `preview.elifsi.com.np` | `elifsi-np` | Preview |
+| Preview | `elifsi-web-git-<branch>.vercel.app` + a fixed alias `preview.elifsi.com.np` | `elifsi-np` (real data!) | Preview |
 | Production | `https://elifsi.com.np` (`www` redirects to it) | `elifsi-np` | Production |
 
 **Decision (2026-12-05): one Firebase project, `elifsi-np`, for development and production.** It is simpler to run, at the cost of test data living next to real data. To keep that safe:
@@ -27,7 +27,7 @@ Preview deployments get a fixed `preview.elifsi.com.np` alias because Firebase's
 6. **Authentication → Templates:** set the sender name to "Elifsi Technologies" for verification and password-reset emails.
 7. **Project settings → General → Your apps:** add a **Web app** and copy its config. These are the `NEXT_PUBLIC_FIREBASE_*` values, which are safe to be public.
 8. **Project settings → Service accounts → Generate new private key.** This downloads a JSON file. ⚠️ It's a secret. Never commit it or paste it into chat. Put its three values into Vercel (§4) and your own `.env.local`, then delete the file.
-9. **Deploy rules and indexes** from `web/`: `npx firebase deploy --only firestore:rules,firestore:indexes,storage --project <id>`.
+9. **Deploy rules** from `web/`: `npm run deploy-rules` (Admin SDK with the key in `.env.local`, no CLI login; `firestore` or `storage` to deploy one). Storage needs its bucket first. No composite indexes are needed (`firestore.indexes.json` is empty: the code filters in memory).
 10. **Firestore TTL:** enable a TTL policy on `rateLimits.expiresAt`.
 11. **Backups (P1):** turn on scheduled Firestore backups (daily, keep 7 days) on `elifsi-np`.
 
@@ -35,10 +35,10 @@ Preview deployments get a fixed `preview.elifsi.com.np` alias because Firebase's
 After `contact@elifsi.com.np` has signed in to the site once:
 
 ```bash
-cd web && node scripts/set-admin.mjs contact@elifsi.com.np --project elifsi-np
+cd web && npm run set-admin -- contact@elifsi.com.np
 ```
 
-Sign out and back in to pick up the new claim. To revoke, add `--revoke`.
+This ends that user's sessions; they sign in again to get the Admin link. To revoke, add `--revoke`.
 
 ## 3. Third-party services
 
@@ -46,15 +46,16 @@ Sign out and back in to pick up the new claim. To revoke, add `--revoke`.
 |---|---|
 | **Resend** (email) | Add domain `elifsi.com.np` in Resend. It shows DNS records (an SPF `TXT` and an `MX` on the `send` subdomain, plus a DKIM `TXT` at `resend._domainkey`). Add them in Cloudflare (§5) and wait for "Verified". These records **don't touch** the MX records of your existing `contact@elifsi.com.np` inbox. Create an API key with "Sending access". |
 | **Cloudflare Turnstile** | Cloudflare dashboard → Turnstile → add a site for `elifsi.com.np`, `www.elifsi.com.np`, `preview.elifsi.com.np`, `localhost`, in "Managed" mode. Copy the site key and the secret key. |
-| **Vercel** | Import the git repo, set **Root Directory** to `web`, framework Next.js. Set the function region to **`bom1` (Mumbai)**, next to Firestore. Turn on **Web Analytics**. |
+| **Vercel** | Import the git repo, set **Root Directory** to `web`, framework Next.js. The function region **`bom1` (Mumbai)** comes from `web/vercel.json`. Turn on **Web Analytics**. Set all env vars (§4) **before the first build**: the careers and article pages are built from Firestore. |
+| **Google OAuth client** (for Google sign-in with `authDomain` = `elifsi.com.np`) | Google Cloud console → APIs & Services → Credentials → the "Web client (auto created by Google Service)" → **Authorized redirect URIs**: add `https://elifsi.com.np/__/auth/handler` (and `https://preview.elifsi.com.np/__/auth/handler`). **Authorized JavaScript origins**: add `https://elifsi.com.np`. Without this, Google sign-in fails in production with `redirect_uri_mismatch`. |
 
 ## 4. Environment variables
 
-Set in **Vercel → Project → Settings → Environment Variables**, with separate values for Preview (dev project) and Production (prod project). Locally they go in `web/.env.local`, which is gitignored. The repo ships `web/.env.local.example` with empty values.
+Set in **Vercel → Project → Settings → Environment Variables**. One Firebase project serves both, so Preview and Production share values except `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`. Locally they go in `web/.env.local`, which is gitignored. The repo ships `web/.env.local.example` with empty values.
 
 | Variable | Public? | Example / source |
 |---|---|---|
-| `NEXT_PUBLIC_SITE_URL` | public | `https://elifsi.com.np` |
+| `NEXT_PUBLIC_SITE_URL` | public | `https://elifsi.com.np` (Preview: `https://preview.elifsi.com.np`). Used for canonical URLs, the sitemap and email links |
 | `NEXT_PUBLIC_FIREBASE_API_KEY` | public | Firebase web app config |
 | `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | public | `elifsi.com.np` in prod (see TECHNICAL-DESIGN §4.8); `<project>.firebaseapp.com` elsewhere |
 | `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | public | `elifsi-np` |
@@ -69,7 +70,9 @@ Set in **Vercel → Project → Settings → Environment Variables**, with separ
 | `RESEND_NOTIFY_EMAIL` | server | `contact@elifsi.com.np` |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | public | Turnstile |
 | `TURNSTILE_SECRET_KEY` | **secret** | Turnstile |
-| `RATE_LIMIT_SALT` | **secret** | Random string, used to hash IPs |
+| `RATE_LIMIT_SALT` | **secret** | Random string, used to hash IPs (`openssl rand -hex 32`) |
+
+Never set `NEXT_PUBLIC_FIREBASE_EMULATORS`, `EMAIL_DISABLED`, `NEXT_DIST_DIR` or `*_EMULATOR_HOST` in Vercel: they are for the automated tests only.
 
 ## 5. Cloudflare DNS for `elifsi.com.np`
 
@@ -99,10 +102,12 @@ Keep Vercel records on **DNS only**. Vercel issues the HTTPS certificate itself,
 **Before DNS switch**
 - [ ] All P0 items in PRD §5 work on the Preview URL
 - [ ] `npm run test:all` green; rule tests cover every collection and Storage path
-- [ ] Production Firebase: rules, indexes and TTL deployed; Blaze plus a budget alert set
+- [ ] Production Firebase: Storage bucket created, `npm run deploy-rules` run, TTL on `rateLimits.expiresAt`; Blaze plus a budget alert set
+- [ ] Google OAuth client: `https://elifsi.com.np/__/auth/handler` added as a redirect URI
+- [ ] Firebase authorized domains: `elifsi.com.np`, `preview.elifsi.com.np` added
 - [ ] Test accounts, test applications, test enquiries and test CVs deleted from `elifsi-np`; test admin claims revoked
 - [ ] First admin granted on `elifsi-np`
-- [ ] Three seed jobs imported as **draft**; open the real ones
+- [ ] The three seed roles (imported as **open** on 2026-12-05) and their drafted descriptions reviewed; close any that aren't really hiring
 - [ ] Privacy Policy and Terms reviewed by Elifsi
 - [ ] Resend domain **Verified**; Turnstile keys set for the production domains
 - [ ] All Production env vars set in Vercel; no secrets in git (`git grep -i "private_key"` returns nothing)
@@ -120,5 +125,6 @@ Keep Vercel records on **DNS only**. Vercel issues the HTTPS certificate itself,
 
 **After launch**
 - [ ] Delete test applications and enquiries
+- [ ] Schedule the retention clean-up promised in the Privacy Policy (applications 12 months, enquiries 24 months)
 - [ ] Turn on Firestore backups (P1) and App Check (P1)
 - [ ] Replace Company/Careers stock photos with real ones
