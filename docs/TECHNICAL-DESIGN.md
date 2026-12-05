@@ -78,7 +78,8 @@ web/                       The Next.js app (deployed to Vercel)
 2. The browser gets an **ID token** and `POST`s it to `/api/auth/session`.
 3. The server checks the token with `adminAuth.verifyIdToken(token, true)`. It rejects email/password accounts whose email isn't verified, then creates a **session cookie** (`adminAuth.createSessionCookie`, 7 days) set as `__session`, `HttpOnly`, `Secure`, `SameSite=Lax`.
 4. Server components and route handlers call `getCurrentUser()`, which runs `verifySessionCookie(cookie, true)` and returns `{ uid, email, admin }`. `requireUser()` redirects to `/sign-in?redirect=<path>`. `requireAdmin()` triggers `notFound()` for non-admins, so the admin area's existence isn't revealed.
-5. **Sign out:** `DELETE /api/auth/session` clears the cookie and calls `revokeRefreshTokens(uid)`, then the client calls `signOut()`.
+5. **Sign out:** `DELETE /api/auth/session` clears the cookie and calls `revokeRefreshTokens(uid)`. The browser SDK uses in-memory persistence and signs out right after the cookie is set, so the cookie is the only signed-in state.
+   Also: the session is only created from a sign-in less than 5 minutes old, and `POST`/`DELETE` check the `Origin` header (login CSRF). A failed `users/{uid}` write is logged but doesn't block sign-in.
 6. **Admin role:** a Firebase **custom claim** `admin: true`, set with `scripts/set-admin.mjs <email>` (service-account credentials, run locally). Security rules check `request.auth.token.admin == true`.
 7. **Redirect safety:** the `redirect` parameter only allows same-site relative paths: `safeRedirectPath()` in `src/lib/redirect.ts` (from IECHM, also rejecting backslashes and control characters; unit-tested).
 8. **Google sign-in on Safari and other browsers that block third-party storage:** set `authDomain` to `elifsi.com.np` and proxy `/__/auth/*` to `<project>.firebaseapp.com/__/auth/*` with a Next.js rewrite. This is Firebase's documented fix, so the sign-in popup stays first-party.
@@ -120,7 +121,7 @@ Admin pages use **Server Actions**. Each action calls `requireAdmin()` first, va
 | `<head>` motion flag script | Inline `<script>` in the root layout (must run before paint, as now) |
 | `initMotion` (reveals, split headings, index digits), `initArrowNudges` | Splitting is server-rendered by `components/motion/text.tsx` (`SplitHeading`, `Idx`, `WithArrow`); `components/motion/MotionRoot.tsx` (client) runs the reveals, using the same CSS classes |
 | Hero schematic, step rail, index readout, magnetic CTAs, arrow nudges, Evrry chat | One client component each, same logic and timings |
-| Header dropdowns, mobile drawer, account menu | `components/layout/Header.tsx` (client), with the account state from the server |
+| Header dropdowns, mobile drawer, account menu | `components/layout/Header.tsx` + `AccountMenu.tsx` (client). The account state comes from the server cookie via `GET /api/auth/session`, fetched in the browser, so marketing pages stay static (reading cookies in the layout would make every page dynamic) |
 | `loadData()` / `localStorage` (articles, jobs, applications, inquiries, session) | **Removed.** Replaced by Firestore and Firebase Auth. |
 | `adminelifsi.html` + `admin.css` | `/admin` routes; `admin.css` reused for the admin look |
 

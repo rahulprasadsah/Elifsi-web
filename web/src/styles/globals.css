@@ -160,6 +160,12 @@ img { max-width: 100%; }
   background: transparent; font-family: var(--font); font-size: 13.5px; color: var(--ink); cursor: pointer;
 }
 .account-dropdown a:hover, .account-dropdown button:hover { background: var(--soft); color: var(--accent); }
+/* Next.js port (Phase 2): on phones the badge shows only the avatar letter, so the
+   signed-in header is no wider than the "Sign In" link (the drawer has the full row). */
+@media (max-width: 479px) {
+  .account-badge-btn { padding: 4px; }
+  .account-badge-btn > span:not(.account-avatar) { display: none; }
+}
 
 /* Typography Helpers */
 .eyebrow, .mono-label, .annotation {
@@ -465,6 +471,14 @@ h1, h2, h3, h4 { margin: 0; }
 .auth-tab { padding: 11px; border: 0; background: #fff; color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; cursor: pointer; }
 .auth-tab.active { background: var(--ink); color: #fff; }
 .status-box { border: 1px solid var(--accent); background: rgba(245, 31, 61, 0.05); border-radius: 16px; padding: 22px; }
+/* Next.js port (Phase 2): small text buttons in the sign-in panel (Forgot password?, Resend…) */
+.auth-text-btn {
+  display: inline-block; padding: 0; border: 0; background: none; cursor: pointer;
+  font-family: var(--font); font-size: 13px; font-weight: 500; color: var(--neutral);
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong);
+}
+.auth-text-btn:hover { color: var(--accent); text-decoration-color: currentColor; }
+.oauth-btn:disabled, .auth-text-btn:disabled, .btn:disabled { opacity: 0.6; cursor: progress; }
 
 /* Standalone Admin Console */
 .admin-layout { display: grid; grid-template-columns: 1fr; gap: 28px; }

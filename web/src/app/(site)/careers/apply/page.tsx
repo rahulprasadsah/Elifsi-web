@@ -3,6 +3,7 @@ import { ApplyForm } from "@/components/forms/ApplyForm";
 import { SplitHeading } from "@/components/motion/text";
 import { Annotation, Breadcrumbs } from "@/components/sections/PageBlocks";
 import { getJobBySlug } from "@/lib/cms/jobs";
+import { requireUser } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: { absolute: "Apply for a Role — Elifsi Technologies" },
@@ -10,9 +11,13 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-// PHASE 1: no sign-in gate yet (Phase 2 adds requireUser(); docs/TECHNICAL-DESIGN.md §5.1).
+// Sign-in required (docs/TECHNICAL-DESIGN.md §5.1): signed-out visitors go to
+// /sign-in and come back here, job and all.
 export default async function ApplyPage(props: PageProps<"/careers/apply">) {
   const { job: jobParam } = await props.searchParams;
+  const user = await requireUser(
+    typeof jobParam === "string" ? `/careers/apply?job=${encodeURIComponent(jobParam)}` : "/careers/apply",
+  );
   const job = typeof jobParam === "string" ? await getJobBySlug(jobParam) : undefined;
 
   return (
@@ -25,7 +30,7 @@ export default async function ApplyPage(props: PageProps<"/careers/apply">) {
             Tell us what you want to build.
           </SplitHeading>
           <p style={{ marginTop: 14, color: "var(--neutral)" }}>
-            Signed in as <strong style={{ color: "var(--contrast)" }}>your account</strong>. Submissions route directly
+            Signed in as <strong style={{ color: "var(--contrast)" }}>{user.email}</strong>. Submissions route directly
             into Elifsi&apos;s engineering hiring inbox.
           </p>
           <ApplyForm roleTitle={job?.title} department={job?.department} />

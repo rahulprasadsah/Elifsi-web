@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { audienceLinks, mainLinks, mobileLinks, productLinks, serviceLinks } from "@/lib/data/navigation";
+import { AUTH_CHANGED_EVENT, fetchAccount, type AccountInfo } from "@/lib/auth-client";
+import { AccountMenuDesktop, AccountMenuMobile } from "./AccountMenu";
 
 function Chevron() {
   return (
@@ -21,6 +23,7 @@ export function Header() {
   const [openDropdown, setOpenDropdown] = useState<DropdownId | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [account, setAccount] = useState<AccountInfo | null>(null);
   const navRef = useRef<HTMLElement>(null);
 
   // Close everything after navigating (adjusting state during render, not in an effect).
@@ -30,6 +33,18 @@ export function Header() {
     setOpenDropdown(null);
     setDrawerOpen(false);
   }
+
+  // Signed-in state from the server cookie (GET /api/auth/session), refreshed after sign-in/out.
+  useEffect(() => {
+    let live = true;
+    const load = () => fetchAccount().then((a) => live && setAccount(a));
+    load();
+    window.addEventListener(AUTH_CHANGED_EVENT, load);
+    return () => {
+      live = false;
+      window.removeEventListener(AUTH_CHANGED_EVENT, load);
+    };
+  }, []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -125,11 +140,8 @@ export function Header() {
         </nav>
 
         <div className="nav-actions">
-          {/* Account menu arrives with Firebase Auth in Phase 2. */}
           <div id="account-menu-desktop">
-            <Link className="account-signin-link" href="/sign-in">
-              Sign In
-            </Link>
+            <AccountMenuDesktop account={account} />
           </div>
           <Link href="/contact" className="pill-btn header-cta">
             Start a Project
@@ -155,8 +167,9 @@ export function Header() {
             {l.label}
           </Link>
         ))}
-        <div id="account-menu-mobile">
-          <Link href="/sign-in">Sign In</Link>
+        {/* min-width 0: a long email must shorten with "…", not widen the drawer. */}
+        <div id="account-menu-mobile" style={{ minWidth: 0 }}>
+          <AccountMenuMobile account={account} />
         </div>
         <div style={{ marginTop: 12 }}>
           <Link className="pill-btn" href="/contact" style={{ width: "100%" }}>

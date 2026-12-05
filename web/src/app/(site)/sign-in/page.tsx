@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { SignInForm } from "@/components/forms/SignInForm";
 import { Annotation, Breadcrumbs } from "@/components/sections/PageBlocks";
 import { SplitHeading } from "@/components/motion/text";
+import { getCurrentUser } from "@/lib/auth";
+import { safeRedirectPath } from "@/lib/redirect";
 
 export const metadata: Metadata = {
   title: "Sign In",
@@ -9,7 +12,13 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-export default function SignInPage() {
+// Dynamic: reads the session cookie. A visitor who is already signed in goes
+// straight on to ?redirect= (or home).
+export default async function SignInPage(props: PageProps<"/sign-in">) {
+  const { redirect: raw } = await props.searchParams;
+  const redirectTo = typeof raw === "string" && raw ? safeRedirectPath(raw) : null;
+  if (await getCurrentUser()) redirect(redirectTo ?? "/");
+
   return (
     <section className="section">
       <div className="frame" id="sign-in-root">
@@ -23,7 +32,7 @@ export default function SignInPage() {
             An Elifsi account verifies candidates on Careers Apply and unlocks the team admin workspace for authorized
             engineers.
           </p>
-          <SignInForm />
+          <SignInForm redirectTo={redirectTo} />
         </div>
       </div>
     </section>

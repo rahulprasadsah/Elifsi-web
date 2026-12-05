@@ -1,0 +1,46 @@
+"use client";
+
+import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
+import { getAuth, inMemoryPersistence, setPersistence, type Auth } from "firebase/auth";
+
+// Firebase browser SDK (docs/TECHNICAL-DESIGN.md §4). The web config is public
+// by design; security comes from Auth, the session cookie and the rules.
+//
+// authDomain: "<project>.firebaseapp.com" locally, "elifsi.com.np" in
+// production, where next.config.ts proxies /__/auth/* to Firebase (§4.8).
+
+const config = {
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+};
+
+export function isFirebaseConfigured(): boolean {
+  return Boolean(config.apiKey && config.authDomain && config.projectId && config.appId);
+}
+
+/** The Firebase app, created on first use (never during server rendering). */
+export function firebaseApp(): FirebaseApp {
+  if (!isFirebaseConfigured()) throw new Error("Firebase web config is missing (NEXT_PUBLIC_FIREBASE_*).");
+  return getApps().length ? getApp() : initializeApp(config);
+}
+
+let authPromise: Promise<Auth> | null = null;
+
+/**
+ * Firebase Auth for the browser. The server session cookie is the real
+ * sign-in: the browser SDK only signs in long enough to get an ID token, so
+ * it keeps nothing in storage (in-memory persistence, as Firebase advises for
+ * session cookies). Closing the tab forgets it; the cookie stays.
+ */
+export function firebaseAuth(): Promise<Auth> {
+  authPromise ??= (async () => {
+    const auth = getAuth(firebaseApp());
+    await setPersistence(auth, inMemoryPersistence);
+    return auth;
+  })();
+  return authPromise;
+}
